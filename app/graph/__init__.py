@@ -1,8 +1,8 @@
-"""Agente em grafo explícito (projeto LangGraph, sobre o código das Fases 1 a 5).
+"""Agente em grafo explícito (projeto 2, LangGraph, sobre o código do projeto 1).
 
 Diferente do agente integrado (``app/integrated``), que usa o grafo pronto de ``create_agent``, aqui cada
 etapa é um nó de um ``StateGraph`` e cada transição é uma aresta declarada. Duas arquiteturas de raciocínio
-sobre as mesmas ferramentas e verificação: ReAct (``builder.py``) e Reflexion (``reflexion.py``). Ver docs/langgraph-architecture.md.
+sobre as mesmas ferramentas e verificação: ReAct (``builder.py``) e Reflexion (``reflexion.py``). Ver docs/projeto-2-langgraph/langgraph-architecture.md.
 """
 
 from app.graph.builder import build_react_graph

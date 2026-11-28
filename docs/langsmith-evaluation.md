@@ -111,7 +111,7 @@ O alvo (`app/evaluation/target.py`) usa o `AppContainer` real, cria uma sessão 
 
 ## 6. Resultados
 
-Ver o diário da Fase 5 ([Report/fase-05-agente-integrado.md](../Report/fase-05-agente-integrado.md), seções 5.5 e 6). Arquivos: `docs/evidence/phase-5/eval-local-baseline.json` (dataset v1), `eval-local-final.json` (v2), `eval-local-final-v3.json` (v3, resultado final), `eval-local-advice-01.json` (reavaliação do `advice-01`) e `eval-local-after-fixes.json` (este último com 8 exemplos interrompidos por falha de infraestrutura; não usar como resultado).
+Ver o diário da Fase 5 ([Report/projeto-1-langchain/fase-05-agente-integrado.md](../Report/projeto-1-langchain/fase-05-agente-integrado.md), seções 5.5 e 6). Arquivos: `docs/evidence/phase-5/eval-local-baseline.json` (dataset v1), `eval-local-final.json` (v2), `eval-local-final-v3.json` (v3, resultado final), `eval-local-advice-01.json` (reavaliação do `advice-01`) e `eval-local-after-fixes.json` (este último com 8 exemplos interrompidos por falha de infraestrutura; não usar como resultado).
 
 Os exemplos que falham ao executar (Ollama fora, DNS, timeout) ficam fora das médias e aparecem em `summary.errored`; `summary.n_scored` informa quantos foram avaliados.
 

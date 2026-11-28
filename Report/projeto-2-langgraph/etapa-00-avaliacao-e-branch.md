@@ -33,11 +33,11 @@ raciocínio alternativa (Reflexion) comparada ao ReAct no mesmo dataset.
 ### 2.1 Arquitetura atual
 
 - **Fase 2 (legado):** `initialize_agent` + `ZERO_SHOT_REACT_DESCRIPTION` (`AgentExecutor`, `langchain-classic`) em
-  [app/legacy/react_agent.py](../app/legacy/react_agent.py); `RouterChain` legado em `app/legacy/router_chain.py`.
-- **Fase 5 (baseline principal):** `langchain.agents.create_agent` em [app/integrated/agent.py](../app/integrated/agent.py).
+  [app/legacy/react_agent.py](../../app/legacy/react_agent.py); `RouterChain` legado em `app/legacy/router_chain.py`.
+- **Fase 5 (baseline principal):** `langchain.agents.create_agent` em [app/integrated/agent.py](../../app/integrated/agent.py).
   `create_agent` já compila um grafo LangGraph, mas **pré-pronto e opaco**: o laço modelo ↔ ferramentas fica dentro
   dele; prefetch, verificação, correção única e resposta cautelosa ficam em Python imperativo em
-  [app/integrated/service.py](../app/integrated/service.py).
+  [app/integrated/service.py](../../app/integrated/service.py).
 - O enunciado deste projeto supõe um `AgentExecutor` como agente anterior; no repositório ele só existe no legado da
   Fase 2. A Fase 5 já migrou para `create_agent` (decisão de 2026-11-05).
 
@@ -109,10 +109,10 @@ A Fase 5 recusou de propósito o checkpointer do LangGraph para não criar uma s
 | Decisão | Alternativas consideradas | Motivo |
 |---|---|---|
 | Branch a partir de `0f9e5a6` (`main` = `origin/main`) | — | Último commit do projeto-base, árvore limpa |
-| Projeto novo com documentação própria (`Report/langgraph/`), separado das Fases 1 a 5 | Continuar como "Fase 6" do diário anterior | Pedido do usuário (2026-11-23): os requisitos LangGraph formam um projeto novo que usa o código atual como base; o relatório das Fases 1 a 5 fica fechado |
+| Projeto novo com documentação própria (`Report/projeto-2-langgraph/`), separado das Fases 1 a 5 | Continuar como "Fase 6" do diário anterior | Pedido do usuário (2026-11-23): os requisitos LangGraph formam um projeto novo que usa o código atual como base; o relatório das Fases 1 a 5 fica fechado |
 
 | Checkpointer com papel restrito (aprovado em 2026-11-23): SQLite de conversas segue fonte oficial da conversa (API, resumos, Mem0); checkpoint com `thread_id = session_id` guarda só o estado de execução do grafo (tool calls, observações, evidência, verificação), recortado antes do LLM e apagado no `DELETE` da sessão | Sem checkpointer (decisão do projeto-base); checkpoint como fonte única da conversa | Atende ao requisito de estado recuperável sem criar segunda fonte da verdade das mensagens; reverte de forma documentada a recusa da Fase 5 |
-| Relatório final (aprovado em 2026-11-23): capítulos em `Report/langgraph/relatorio-final/`, gerado em `docs/langgraph-final-report.md` + PDF por variante do `generate-report.sh`, em português | `reports/langgraph-evolution-final-report.md` (sugestão do enunciado) | Segue a convenção do repositório (`Report/` → script → `docs/`) sem tocar no relatório das Fases 1 a 5 |
+| Relatório final (aprovado em 2026-11-23): capítulos em `Report/projeto-2-langgraph/relatorio-final/`, gerado em `docs/projeto-2-langgraph/final-report.md` + PDF por variante do `generate-report.sh`, em português | `reports/langgraph-evolution-final-report.md` (sugestão do enunciado) | Segue a convenção do repositório (`Report/` → script → `docs/`) sem tocar no relatório das Fases 1 a 5 |
 
 ## 4. Pendências para a Etapa 1
 

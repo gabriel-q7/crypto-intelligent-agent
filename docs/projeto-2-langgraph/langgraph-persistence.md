@@ -1,6 +1,6 @@
 # Persistência do grafo: checkpointer SQLite e threads
 
-Projeto **Crypto Intelligence Agent — evolução LangGraph** (Etapa 3). Arquitetura geral em
+**Projeto 2** — Crypto Intelligence Agent (LangGraph) (Etapa 3). Arquitetura geral em
 [langgraph-architecture.md](langgraph-architecture.md).
 
 ## 1. Divisão de responsabilidades
@@ -22,13 +22,13 @@ histórico consultável; ao apagar a sessão, as threads são apagadas também (
 
 | Peça | Código |
 |---|---|
-| `open_checkpointer(path)` → `SqliteSaver` com `check_same_thread=False` (o saver serializa o acesso com `threading.Lock`) e `setup()` | [app/graph/checkpointer.py](../app/graph/checkpointer.py) |
+| `open_checkpointer(path)` → `SqliteSaver` com `check_same_thread=False` (o saver serializa o acesso com `threading.Lock`) e `setup()` | [app/graph/checkpointer.py](../../app/graph/checkpointer.py) |
 | `thread_id_for(session_id, architecture)`: ReAct usa o próprio id da sessão; outras arquiteturas, `<sessão>:<arquitetura>` | idem |
 | `pending_nodes`, `delete_session_threads`, `thread_config` | idem |
-| `build_react_graph(..., checkpointer=saver)`: compila o grafo com o checkpointer | [app/graph/builder.py](../app/graph/builder.py) |
-| `run_react(graph, pergunta, config=graph_config(..., thread_id=...))`: com thread, o histórico vem do checkpoint; `history` em thread com estado → `ValueError` | [app/graph/run.py](../app/graph/run.py) |
+| `build_react_graph(..., checkpointer=saver)`: compila o grafo com o checkpointer | [app/graph/builder.py](../../app/graph/builder.py) |
+| `run_react(graph, pergunta, config=graph_config(..., thread_id=...))`: com thread, o histórico vem do checkpoint; `history` em thread com estado → `ValueError` | [app/graph/run.py](../../app/graph/run.py) |
 | `resume_react(graph, config)`: retoma um turno interrompido (`invoke(None)`) | idem |
-| `GraphSettings.checkpoint_db_path` | [app/config.py](../app/config.py) |
+| `GraphSettings.checkpoint_db_path` | [app/config.py](../../app/config.py) |
 
 Dependências: `langgraph-checkpoint-sqlite==3.1.3` (exige `langgraph-checkpoint>=4.3.1,<5`). `langgraph-prebuilt`
 e `langgraph-checkpoint` ficaram fixados em 1.1.1 e 4.3.1: sem o pin, o rebuild da imagem trouxe 1.1.3 e 4.3.2.
@@ -56,7 +56,7 @@ thread com nós pendentes ao receber nova mensagem é decisão da Etapa 7.
 
 ## 3. Testes
 
-Offline ([tests/unit/test_graph_persistence.py](../tests/unit/test_graph_persistence.py), 8 testes):
+Offline ([tests/unit/test_graph_persistence.py](../../tests/unit/test_graph_persistence.py), 8 testes):
 
 | Roteiro do enunciado | Teste |
 |---|---|
@@ -69,9 +69,9 @@ Offline ([tests/unit/test_graph_persistence.py](../tests/unit/test_graph_persist
 | Threads por arquitetura e exclusão | `test_architectures_use_distinct_threads_and_delete_removes_them` |
 | Turno interrompido retomado sem repetir a ferramenta | `test_interrupted_turn_resumes_without_repeating_the_tool` |
 
-Real ([tests/integration/test_graph_persistence_live.py](../tests/integration/test_graph_persistence_live.py)), com
+Real ([tests/integration/test_graph_persistence_live.py](../../tests/integration/test_graph_persistence_live.py)), com
 Ollama, ferramentas e verificador reais: 4 passed. Evidência:
-[etapa-03-persistence-live.jsonl](evidence/langgraph/etapa-03-persistence-live.jsonl).
+[etapa-03-persistence-live.jsonl](../evidence/langgraph/etapa-03-persistence-live.jsonl).
 
 | Caso | Resultado |
 |---|---|

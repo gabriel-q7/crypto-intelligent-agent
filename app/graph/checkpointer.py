@@ -1,6 +1,6 @@
 """Checkpointer SQLite do grafo e identificação das threads.
 
-Divisão de responsabilidades (decisão aprovada em 2026-11-23, ver docs/langgraph-persistence.md):
+Divisão de responsabilidades (decisão aprovada em 2026-11-23, ver docs/projeto-2-langgraph/langgraph-persistence.md):
 
 | Armazenamento | Responsabilidade |
 |---|---|

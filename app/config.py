@@ -255,7 +255,7 @@ def get_verification_settings() -> VerificationSettings:
 
 @dataclass(frozen=True)
 class GraphSettings:
-    # Projeto LangGraph: checkpoints do grafo (estado de execução por thread_id). Arquivo próprio, separado das
+    # Projeto 2 (LangGraph): checkpoints do grafo (estado de execução por thread_id). Arquivo próprio, separado das
     # conversas (fonte da verdade das mensagens), do Mem0, do Chroma e dos snapshots de mercado.
     checkpoint_db_path: str = "data/langgraph_checkpoints.sqlite3"
     # Reflexion: ciclos reflexão → revisão por turno. Pequeno e limitado (cada ciclo custa 2+ chamadas ao modelo

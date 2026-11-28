@@ -263,7 +263,7 @@ Testes [offline] que cobrem as correções:
 | Integração completa (Fases 1–4), 1ª execução | `pytest -m "integration or network"` | **16 passed, 2 failed** (493 s) → `regression-run1.log` |
 | Integração Fases 3 e 4, após as correções | idem, só `test_phase3_live.py` e `test_phase4_live.py` | **7 passed** (595,5 s) → `regression-run2.log` |
 
-As duas falhas da 1ª execução completa foram reais e são explicadas em `Report/fase-04-ferramentas-rag.md` (5.6):
+As duas falhas da 1ª execução completa foram reais e são explicadas em `Report/projeto-1-langchain/fase-04-ferramentas-rag.md` (5.6):
 - **Fase 3:** a CoinPaprika passou a devolver `percent_change_30d` real, e o teste exigia a mensagem de "30 dias indisponível";
 - **Fase 4:** a reescrita variou, acrescentou "bitcoin ethereum", e o trecho do halving caiu para 3º.
 

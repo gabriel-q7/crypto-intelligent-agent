@@ -22,7 +22,7 @@ Resolver também os pontos abertos da Etapa 3 (evidência × contexto, mensagens
 
 ## 3. Solução implementada
 
-Referência: [docs/langgraph-memory-management.md](../../docs/langgraph-memory-management.md).
+Referência: [docs/projeto-2-langgraph/langgraph-memory-management.md](../../docs/projeto-2-langgraph/langgraph-memory-management.md).
 
 | Arquivo | Mudança |
 |---|---|

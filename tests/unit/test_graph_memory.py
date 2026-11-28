@@ -1,4 +1,4 @@
-"""Projeto LangGraph, Etapa 4: gestão do histórico (filtragem, recorte, resumo/Mem0) e evidência alinhada ao contexto."""
+"""Projeto 2 (LangGraph), Etapa 4: gestão do histórico (filtragem, recorte, resumo/Mem0) e evidência alinhada ao contexto."""
 
 import json
 

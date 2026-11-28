@@ -1,7 +1,7 @@
 # Arquitetura LangGraph (StateGraph explícito)
 
-Documento de referência do projeto **Crypto Intelligence Agent — evolução LangGraph**, que usa como base o código
-das Fases 1 a 5 (commit `0f9e5a6`). Diário do projeto em [Report/langgraph/](../Report/langgraph/README.md).
+Documento de referência do **projeto 2** — Crypto Intelligence Agent (LangGraph), que usa como base o código
+das Fases 1 a 5 (commit `0f9e5a6`). Diário do projeto em [Report/projeto-2-langgraph/](../../Report/projeto-2-langgraph/README.md).
 
 Estado atual: **Etapa 2** — grafo ReAct com as 9 ferramentas, pré-consulta, coleta de evidência, verificação e
 correção única como nós.
@@ -23,13 +23,13 @@ O agente anterior é **primariamente um Router com comportamento agêntico ReAct
 
 Há trechos de Chain em volta do Router: o prefetch fixo das comparações entre redes e a sequência
 verificação → correção única → resposta cautelosa são passos determinísticos em Python
-([app/integrated/service.py](../app/integrated/service.py)).
+([app/integrated/service.py](../../app/integrated/service.py)).
 
 ### Duas implementações anteriores
 
 | | Fase 2 (legado) | Fase 5 (baseline principal) |
 |---|---|---|
-| Código | [app/legacy/react_agent.py](../app/legacy/react_agent.py) | [app/integrated/agent.py](../app/integrated/agent.py) + [service.py](../app/integrated/service.py) |
+| Código | [app/legacy/react_agent.py](../../app/legacy/react_agent.py) | [app/integrated/agent.py](../../app/integrated/agent.py) + [service.py](../../app/integrated/service.py) |
 | Laço | `AgentExecutor` (`initialize_agent`, `ZERO_SHOT_REACT_DESCRIPTION`) | `langchain.agents.create_agent` (grafo LangGraph pronto) |
 | Protocolo | Texto livre (`Thought/Action/Action Input/Final Answer`) | Tool calling nativo (JSON estruturado) |
 | Estado | Implícito no executor | Implícito no grafo pronto; nada recuperável entre turnos |
@@ -39,8 +39,8 @@ verificação → correção única → resposta cautelosa são passos determin�
 
 | Aspecto | Antes | StateGraph explícito |
 |---|---|---|
-| Fluxo | Laço escondido no executor ou no grafo pronto | Nós e arestas declarados em [app/graph/builder.py](../app/graph/builder.py) |
-| Estado | Variáveis locais e listas de mensagens | `ReactState` tipado ([app/graph/state.py](../app/graph/state.py)) com redutores |
+| Fluxo | Laço escondido no executor ou no grafo pronto | Nós e arestas declarados em [app/graph/builder.py](../../app/graph/builder.py) |
+| Estado | Variáveis locais e listas de mensagens | `ReactState` tipado ([app/graph/state.py](../../app/graph/state.py)) com redutores |
 | Roteamento | Interno | `tools_condition` + arestas condicionais visíveis |
 | Etapas extras (verificação, correção) | Código em volta do agente | Nós do mesmo grafo (etapas seguintes) |
 | Teste | Fim a fim | Por nó (função `estado → atualização`) e por transição |
@@ -107,7 +107,7 @@ no estado. `turn_input` monta a entrada de cada turno: dá `id` à pergunta e ze
 
 As funções de política (`agent_failed`, `should_correct`, `correction_feedback`, `settle_correction`,
 `deliverable_answer`, `reply_status`) foram **extraídas** de `IntegratedAgentService` para funções de módulo em
-[app/integrated/service.py](../app/integrated/service.py), sem mudar o comportamento (suíte da Fase 5 inalterada e
+[app/integrated/service.py](../../app/integrated/service.py), sem mudar o comportamento (suíte da Fase 5 inalterada e
 verde). O serviço da Fase 5 e o grafo chamam as mesmas funções; nada foi duplicado.
 
 ### Roteamento
@@ -137,7 +137,7 @@ verde). O serviço da Fase 5 e o grafo chamam as mesmas funções; nada foi dupl
 ## 4. Compatibilidade do tool calling do Ollama no grafo
 
 Verificada em execução real (2026-11-23, `gemma4:e2b`, CPU), não pelo nome do modelo. Evidência:
-[docs/evidence/langgraph/etapa-01-react-live.jsonl](evidence/langgraph/etapa-01-react-live.jsonl).
+[docs/evidence/langgraph/etapa-01-react-live.jsonl](../evidence/langgraph/etapa-01-react-live.jsonl).
 
 | Item | Resultado |
 |---|---|
@@ -161,8 +161,8 @@ erro nem formato de observação (`ok`/`error`/`source`):
 | Determinística | `calculate_percent_change` |
 
 Evidência real (2026-11-24, `gemma4:e2b`, CPU):
-[etapa-02-tools-live.jsonl](evidence/langgraph/etapa-02-tools-live.jsonl) e
-[etapa-02-rewrite-probe.jsonl](evidence/langgraph/etapa-02-rewrite-probe.jsonl).
+[etapa-02-tools-live.jsonl](../evidence/langgraph/etapa-02-tools-live.jsonl) e
+[etapa-02-rewrite-probe.jsonl](../evidence/langgraph/etapa-02-rewrite-probe.jsonl).
 
 ## 6. Persistência (Etapa 3)
 
@@ -178,7 +178,7 @@ turnos anteriores dentro de um orçamento de tokens, e injeta resumo + Mem0 no p
 
 ## 8. Arquitetura alternativa: Reflexion (Etapa 5)
 
-Grafo separado (`build_reflexion_graph`, [app/graph/reflexion.py](../app/graph/reflexion.py)) sobre as mesmas
+Grafo separado (`build_reflexion_graph`, [app/graph/reflexion.py](../../app/graph/reflexion.py)) sobre as mesmas
 ferramentas, histórico, evidência, verificação e `finalize`: `generate_initial_answer ⇄ tools → collect_evidence →
 verify_answer → reflect → revise_answer ⇄ tools → … → evaluate_final_answer → finalize`. Estado `ReflexionState`
 (`ReactState` + `reflections`, `candidates`), thread `<sessão>:reflexion`. Reflexão estruturada, regras de

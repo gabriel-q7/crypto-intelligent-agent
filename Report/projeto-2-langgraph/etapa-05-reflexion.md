@@ -23,7 +23,7 @@ verificador do projeto-base, sem inventar dados e com ciclos limitados.
 
 ## 3. Solução implementada
 
-Referência: [docs/reasoning-strategies.md](../../docs/reasoning-strategies.md).
+Referência: [docs/projeto-2-langgraph/reasoning-strategies.md](../../docs/projeto-2-langgraph/reasoning-strategies.md).
 
 | Arquivo | Mudança |
 |---|---|

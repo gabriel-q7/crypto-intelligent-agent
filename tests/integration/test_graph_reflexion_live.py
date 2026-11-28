@@ -1,4 +1,4 @@
-"""Projeto LangGraph, Etapa 5: Reflexion com Ollama, ferramentas, verificador e reflexão reais.
+"""Projeto 2 (LangGraph), Etapa 5: Reflexion com Ollama, ferramentas, verificador e reflexão reais.
 
 Mesmas peças do ReAct (ferramentas, prompt, verificador, histórico), do ``AppContainer``. Cada caso registra a
 resposta inicial, a reflexão (problemas e origem), a resposta revisada, os status de verificação de cada versão e o

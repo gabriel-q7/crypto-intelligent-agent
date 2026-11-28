@@ -1,4 +1,4 @@
-"""Projeto LangGraph, Etapa 5: Reflexion (reflexão estruturada → revisão → avaliação final), limitado e fundamentado."""
+"""Projeto 2 (LangGraph), Etapa 5: Reflexion (reflexão estruturada → revisão → avaliação final), limitado e fundamentado."""
 
 import json
 

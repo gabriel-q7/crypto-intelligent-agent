@@ -40,19 +40,19 @@ CryptoQuestion ──► build_prompt_input ──► ANALYSIS_PROMPT ──► 
 
 | Camada | Arquivo | Responsabilidade |
 |---|---|---|
-| Schemas | [app/schemas/](../app/schemas/) | `CryptoQuestion` (entrada) e `CryptoAnalysisRequest` (saída), com normalização de tickers e enum de intenção |
-| Prompts | [app/prompts/analysis.py](../app/prompts/analysis.py) | Instruções de sistema, `PromptTemplate` da pergunta, exemplo few-shot, vocabulário de métricas |
-| Chains | [app/chains/analysis.py](../app/chains/analysis.py) | `build_lcel_chain` (padrão), `build_imperative_chain` (`@chain`), `build_json_chain` (streaming) |
-| Serviços | [app/services/](../app/services/) | Fábrica do `ChatOllama`, validação final, `run_analysis` / `run_batch` / `stream_analysis` com tradução de erros |
-| Erros | [app/errors.py](../app/errors.py) | `AnalysisOutputError` (saída inválida, guarda `raw_output`) e `LLMUnavailableError` (Ollama inacessível) |
-| Entrada | [scripts/](../scripts/) | `analyze.py` (CLI) e `demo_runnables.py` (invoke, batch, stream) |
-| Infra | [compose.yaml](../compose.yaml), [Dockerfile](../Dockerfile) | Serviços `ollama`, `ollama-pull` (baixa o modelo uma vez) e `app`; volume `ollama_models` |
+| Schemas | [app/schemas/](../../app/schemas/) | `CryptoQuestion` (entrada) e `CryptoAnalysisRequest` (saída), com normalização de tickers e enum de intenção |
+| Prompts | [app/prompts/analysis.py](../../app/prompts/analysis.py) | Instruções de sistema, `PromptTemplate` da pergunta, exemplo few-shot, vocabulário de métricas |
+| Chains | [app/chains/analysis.py](../../app/chains/analysis.py) | `build_lcel_chain` (padrão), `build_imperative_chain` (`@chain`), `build_json_chain` (streaming) |
+| Serviços | [app/services/](../../app/services/) | Fábrica do `ChatOllama`, validação final, `run_analysis` / `run_batch` / `stream_analysis` com tradução de erros |
+| Erros | [app/errors.py](../../app/errors.py) | `AnalysisOutputError` (saída inválida, guarda `raw_output`) e `LLMUnavailableError` (Ollama inacessível) |
+| Entrada | [scripts/](../../scripts/) | `analyze.py` (CLI) e `demo_runnables.py` (invoke, batch, stream) |
+| Infra | [compose.yaml](../../compose.yaml), [Dockerfile](../../Dockerfile) | Serviços `ollama`, `ollama-pull` (baixa o modelo uma vez) e `app`; volume `ollama_models` |
 
 ## 4. Decisões técnicas
 
 | Decisão | Alternativas consideradas | Motivo |
 |---|---|---|
-| **LCEL como composição padrão** | `@chain` (imperativa) | A chain é linear. Só a LCEL propaga streaming etapa a etapa (o `@chain` emite um único chunk no fim), e ela permite reaproveitar subpartes (`build_json_chain`) e usar `batch`/`with_retry`/`with_fallbacks` em cada etapa. Detalhes em [docs/composition-decision.md](../docs/composition-decision.md). |
+| **LCEL como composição padrão** | `@chain` (imperativa) | A chain é linear. Só a LCEL propaga streaming etapa a etapa (o `@chain` emite um único chunk no fim), e ela permite reaproveitar subpartes (`build_json_chain`) e usar `batch`/`with_retry`/`with_fallbacks` em cada etapa. Detalhes em [docs/composition-decision.md](../../docs/composition-decision.md). |
 | `format="json"` no `ChatOllama` + `temperature=0` | Só instrução no prompt | Restringe a geração a JSON sintaticamente válido e reduz a variação entre execuções. Não garante aderência ao schema, por isso existe a validação Pydantic. |
 | `JsonOutputParser` + validação Pydantic separada | `with_structured_output` / `PydanticOutputParser` | O `JsonOutputParser` emite objetos parciais durante o streaming (requisito da fase); a validação estrita fica isolada em um passo próprio, testável sem modelo. |
 | Erros de domínio (`AnalysisOutputError`, `LLMUnavailableError`) | Propagar exceções do LangChain/httpx | O chamador não precisa conhecer exceções de infraestrutura; `raw_output` preserva a saída do modelo para diagnóstico. |
@@ -72,7 +72,7 @@ CryptoQuestion ──► build_prompt_input ──► ANALYSIS_PROMPT ──► 
 
 - **Sintoma:** `PytestCacheWarning: ... Permission denied: '/app/...'`.
 - **Causa:** a aplicação roda como usuário sem privilégios (`appuser`), mas `/app` pertencia ao root.
-- **Correção:** `COPY --chown=appuser:appuser` e `chown` do diretório no [Dockerfile](../Dockerfile).
+- **Correção:** `COPY --chown=appuser:appuser` e `chown` do diretório no [Dockerfile](../../Dockerfile).
 
 ### 5.3 Qualidade da saída do modelo — revisão iterativa do prompt
 
@@ -225,7 +225,7 @@ Limites conhecidos da trava (heurística por expressão regular, não garantia):
 
 ## 6. Evidências e métricas
 
-Detalhes completos e saídas brutas: [docs/stage-1-evidence.md](../docs/stage-1-evidence.md).
+Detalhes completos e saídas brutas: [docs/stage-1-evidence.md](../../docs/stage-1-evidence.md).
 
 | Verificação | Comando | Resultado |
 |---|---|---|

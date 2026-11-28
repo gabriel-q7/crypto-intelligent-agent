@@ -1,4 +1,4 @@
-"""Projeto LangGraph, Etapa 3: persistência real do grafo (Ollama, ferramentas e verificador reais).
+"""Projeto 2 (LangGraph), Etapa 3: persistência real do grafo (Ollama, ferramentas e verificador reais).
 
 Roteiro do enunciado (seção 8.4): conversa → execução → checkpoint → fim da requisição → nova requisição com o
 mesmo thread_id → estado recuperado → pergunta de seguimento → continuação → reinício (processo novo) →

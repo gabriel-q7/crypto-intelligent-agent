@@ -2,6 +2,22 @@
 
 Aplicação HTTP (FastAPI) com LangChain e Ollama para análise de criptoativos, com interface Streamlit.
 
+## Dois projetos sobre o mesmo código
+
+| | Projeto 1 — LangChain (Fases 1 a 5) | Projeto 2 — LangGraph (Etapas 0 a 8) |
+|---|---|---|
+| O que é | O agente descrito abaixo: chain, ferramentas, memória, SQL/RAG, agente integrado verificado | Evolução do agente para `StateGraph` explícito, checkpointer, gestão de histórico e Reflexion × ReAct |
+| Código | `app/` (exceto `app/graph/`) | `app/graph/`, importando ferramentas, verificação e memória do projeto 1 |
+| Diário | [Report/projeto-1-langchain/](Report/projeto-1-langchain/) | [Report/projeto-2-langgraph/](Report/projeto-2-langgraph/) |
+| Documentação | [docs/](docs/) | [docs/projeto-2-langgraph/](docs/projeto-2-langgraph/) |
+| Relatório final | `docs/final-report.md` + PDF (`make report`) | `docs/projeto-2-langgraph/final-report.md` + PDF (Etapa 8) |
+| Status | Encerrado | Em andamento, branch `feature/langgraph-stategraph-agent` |
+
+Índice dos diários: [Report/README.md](Report/README.md). O restante deste README descreve o projeto 1 (a aplicação
+em uso); a seleção do grafo do projeto 2 pela API entra na Etapa 7.
+
+## Projeto 1: o que a aplicação faz
+
 - **Fase 1 — análise estruturada:** interpreta a pergunta e devolve um plano de análise + resposta mínima em JSON validado, sem dados externos.
 - **Fase 2 — agente com ferramentas:** agente ReAct clássico e chains roteadas que consultam **dados reais da CoinPaprika**, buscam conceitos numa **base de conhecimento local (Chroma)**, mantêm **memória de conversa limitada** e devolvem um `CryptoReport` validado, com fontes, horários e incertezas.
 - **Fase 3 — conversa com memória:** sessões persistentes (SQLite) com janela, resumo incremental e memória episódica/semântica (Mem0 sobre Chroma); interpreta continuações, correções e referências a resultados anteriores.
@@ -30,6 +46,7 @@ app/
   integrated/        Fase 5: agente integrado (create_agent), ferramentas estruturadas, histórico, turno
   verification/      Fase 5: afirmações, evidência, NLI, coerência lógica, política de correção
   evaluation/        Fase 5: alvo, avaliadores (resposta e trajetória) e runner LangSmith
+  graph/             projeto 2: StateGraph ReAct e Reflexion, checkpointer, gestão do histórico
 ui/                  Fase 5: interface Streamlit (só consome a API)
 evaluation/          dataset de avaliação versionado (phase5_dataset.json)
   memory/            memória de conversa limitada
@@ -39,8 +56,11 @@ knowledge/corpus/    corpus local (conceitos, sem preços)
 benchmarks/          perguntas e resultados do benchmark de modelos
 tests/unit/          offline (LLM falso, API simulada)
 tests/integration/   Ollama (marcador integration) e internet (marcador network)
-docs/                arquitetura, decisões, prompts, confiabilidade, evidências
-Report/              diário técnico por fase
+docs/                projeto 1: arquitetura, decisões, prompts, confiabilidade, evidências
+  projeto-2-langgraph/   projeto 2: grafo, persistência, histórico, ReAct × Reflexion
+Report/
+  projeto-1-langchain/   diário por fase (Fases 1 a 5) e capítulos do relatório final
+  projeto-2-langgraph/   diário por etapa (Etapas 0 a 8)
 ```
 
 ## Executar
@@ -255,6 +275,8 @@ OLLAMA_BASE_URL=http://localhost:11434 uvicorn app.main:app --reload
 
 ## Documentação
 
+Projeto 2 (LangGraph): [docs/projeto-2-langgraph/](docs/projeto-2-langgraph/README.md). Abaixo, projeto 1.
+
 - [docs/architecture.md](docs/architecture.md) — arquitetura, compatibilidade de dependências, legado isolado, memória, Chroma
 - [docs/orchestrator-comparison.md](docs/orchestrator-comparison.md) — LangChain × LangGraph × LlamaIndex
 - [docs/prompt-design.md](docs/prompt-design.md) — PTCF, few-shot, grounding
@@ -271,7 +293,7 @@ OLLAMA_BASE_URL=http://localhost:11434 uvicorn app.main:app --reload
 - [docs/agent-integration.md](docs/agent-integration.md) — agente integrado (create_agent), ferramentas, histórico, compatibilidade de tool calling
 - [docs/response-verification.md](docs/response-verification.md) — afirmações, NLI, coerência lógica, status e correção
 - [docs/langsmith-evaluation.md](docs/langsmith-evaluation.md) — tracing, dataset, avaliadores e experimentos
-- [Report/fase-05-agente-integrado.md](Report/fase-05-agente-integrado.md) — diário da Fase 5: problemas, testes reais e resultados da avaliação (evidências brutas em `docs/evidence/phase-5/` e `docs/evidence/final/`)
+- [Report/projeto-1-langchain/fase-05-agente-integrado.md](Report/projeto-1-langchain/fase-05-agente-integrado.md) — diário da Fase 5: problemas, testes reais e resultados da avaliação (evidências brutas em `docs/evidence/phase-5/` e `docs/evidence/final/`)
 - `make report` — gera o relatório técnico final (`docs/final-report.md` e PDF), conferindo os números contra as evidências
 - [docs/composition-decision.md](docs/composition-decision.md), [docs/stage-1-evidence.md](docs/stage-1-evidence.md), [docs/stage-2-evidence.md](docs/stage-2-evidence.md) — decisões e evidências
 

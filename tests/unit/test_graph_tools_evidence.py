@@ -1,4 +1,4 @@
-"""Projeto LangGraph, Etapa 2: todas as categorias de ferramenta, evidência, verificação e correção única no grafo."""
+"""Projeto 2 (LangGraph), Etapa 2: todas as categorias de ferramenta, evidência, verificação e correção única no grafo."""
 
 import json
 

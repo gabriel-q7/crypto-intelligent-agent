@@ -32,7 +32,7 @@ Pacote novo [app/graph/](../../app/graph/), sem alterar `app/integrated` nem `ap
 | [run.py](../../app/graph/run.py) | `run_react`, `graph_config` (limite de iterações, `thread_id`, metadados), `GraphRun` |
 
 Fluxo: `START → agent ─(tool_calls)→ tools → agent ─(sem tool_calls)→ finalize → END`. Diagrama e classificação
-da arquitetura anterior em [docs/langgraph-architecture.md](../../docs/langgraph-architecture.md).
+da arquitetura anterior em [docs/projeto-2-langgraph/langgraph-architecture.md](../../docs/projeto-2-langgraph/langgraph-architecture.md).
 
 Reaproveitado do projeto-base: `SYSTEM_PROMPT`, `trajectory` e `_text` (`app/integrated/agent.py`),
 `structured_tools` (`app/integrated/tools.py`), fábricas de ferramentas reais.

@@ -1,7 +1,7 @@
 # Gestão do histórico do grafo
 
-Projeto **Crypto Intelligence Agent — evolução LangGraph** (Etapa 4). Código em
-[app/graph/memory.py](../app/graph/memory.py) e no nó `manage_history` ([app/graph/nodes.py](../app/graph/nodes.py)).
+**Projeto 2** — Crypto Intelligence Agent (LangGraph) (Etapa 4). Código em
+[app/graph/memory.py](../../app/graph/memory.py) e no nó `manage_history` ([app/graph/nodes.py](../../app/graph/nodes.py)).
 
 ## 1. Problema
 
@@ -84,12 +84,12 @@ prompt do projeto-base continua pedindo nova consulta quando o usuário pede dad
 
 ## 5. Testes
 
-Offline ([tests/unit/test_graph_memory.py](../tests/unit/test_graph_memory.py), 13 testes): filtragem (internas,
+Offline ([tests/unit/test_graph_memory.py](../../tests/unit/test_graph_memory.py), 13 testes): filtragem (internas,
 rascunho, órfãs), fronteira de turno, recorte dentro do orçamento, conversa de 25 turnos (contexto limitado,
 pergunta sempre presente, checkpoint completo), evidência dos turnos mantidos/recortados, feedback e rascunho fora do
 turno seguinte, chamada órfã de turno interrompido, memória no prompt uma vez por turno e resumo só com recorte,
 adaptador real (resumo + Mem0 em memória), falha do Mem0, reinício com recorte.
 
-Real ([tests/integration/test_graph_memory_live.py](../tests/integration/test_graph_memory_live.py)): conversa de 8
-turnos com API, SQL e RAG. Evidência: [etapa-04-memory-live.jsonl](evidence/langgraph/etapa-04-memory-live.jsonl).
+Real ([tests/integration/test_graph_memory_live.py](../../tests/integration/test_graph_memory_live.py)): conversa de 8
+turnos com API, SQL e RAG. Evidência: [etapa-04-memory-live.jsonl](../evidence/langgraph/etapa-04-memory-live.jsonl).
 Resultados no diário da Etapa 4.

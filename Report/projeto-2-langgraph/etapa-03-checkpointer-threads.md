@@ -21,7 +21,7 @@ sem misturar responsabilidades com o SQLite de conversas, o Mem0, o Chroma e os 
 
 ## 3. Solução implementada
 
-Referência completa em [docs/langgraph-persistence.md](../../docs/langgraph-persistence.md).
+Referência completa em [docs/projeto-2-langgraph/langgraph-persistence.md](../../docs/projeto-2-langgraph/langgraph-persistence.md).
 
 | Arquivo | Mudança |
 |---|---|

@@ -124,5 +124,5 @@ A mudança é contida em `app/knowledge/store.py`, `requirements.txt`, nas vari�
 - Implementação: [app/knowledge/store.py](../app/knowledge/store.py)
 - Arquitetura: [docs/architecture.md](architecture.md), seção 6
 - Evidências: [docs/stage-2-evidence.md](stage-2-evidence.md), seção 9
-- Diário: [Report/fase-02-agente-ferramentas.md](../Report/fase-02-agente-ferramentas.md), seção 5.8
+- Diário: [Report/projeto-1-langchain/fase-02-agente-ferramentas.md](../Report/projeto-1-langchain/fase-02-agente-ferramentas.md), seção 5.8
 - Aviso de descontinuação: https://github.com/langchain-ai/langchain-community/issues/674

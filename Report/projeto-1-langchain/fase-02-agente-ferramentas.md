@@ -138,7 +138,7 @@ As etapas JSON das chains ganharam `with_retry` para falhas de conexão com o Ol
 ### 5.8 Troca de FAISS por Chroma
 
 - **Decisão (2026-10-26):** usar Chroma como base vetorial no lugar do FAISS. O enunciado pedia FAISS; a mudança é um desvio deliberado e registrado.
-- **Registro completo da decisão:** [docs/vector-store-decision.md](../docs/vector-store-decision.md) (contexto, problemas do FAISS, motivação, alternativas, consequências, validação e como reverter).
+- **Registro completo da decisão:** [docs/vector-store-decision.md](../../docs/vector-store-decision.md) (contexto, problemas do FAISS, motivação, alternativas, consequências, validação e como reverter).
 - **Por que mudar (problemas observados com o FAISS durante a fase):**
   1. `langchain-community` em descontinuação, com aviso em toda execução; não existe `langchain-faiss`;
   2. persistência via pickle, que exigia `allow_dangerous_deserialization=True`;

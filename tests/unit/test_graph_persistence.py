@@ -1,4 +1,4 @@
-"""Projeto LangGraph, Etapa 3: checkpointer SQLite, thread_id, continuação, reinício, isolamento e retomada."""
+"""Projeto 2 (LangGraph), Etapa 3: checkpointer SQLite, thread_id, continuação, reinício, isolamento e retomada."""
 
 import json
 import subprocess

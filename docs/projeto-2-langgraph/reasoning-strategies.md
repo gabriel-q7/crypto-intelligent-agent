@@ -1,6 +1,6 @@
 # Estratégias de raciocínio: ReAct e Reflexion
 
-Projeto **Crypto Intelligence Agent — evolução LangGraph** (Etapa 5). Arquitetura geral em
+**Projeto 2** — Crypto Intelligence Agent (LangGraph) (Etapa 5). Arquitetura geral em
 [langgraph-architecture.md](langgraph-architecture.md). A comparação controlada entre as duas é a Etapa 6.
 
 ## 1. As duas arquiteturas
@@ -9,7 +9,7 @@ As duas usam as mesmas peças: modelo (`gemma4:e2b` via Ollama), 9 ferramentas, 
 comparações, gestão do histórico (`manage_history`), coleta de evidência, `VerificationService` (NLI + coerência do
 projeto-base) e `finalize` (resposta cautelosa, ressalvas). Só o raciocínio muda.
 
-| | ReAct ([builder.py](../app/graph/builder.py)) | Reflexion ([reflexion.py](../app/graph/reflexion.py)) |
+| | ReAct ([builder.py](../../app/graph/builder.py)) | Reflexion ([reflexion.py](../../app/graph/reflexion.py)) |
 |---|---|---|
 | Laço principal | `agent ⇄ tools` | `generate_initial_answer ⇄ tools` |
 | Depois da 1ª resposta | Verificação; corrige só se reprovar (`should_correct`) | Verificação **e** reflexão sempre |
@@ -92,4 +92,4 @@ buscar o dado com a ferramenta indicada) e proíbem inventar preços, registros 
 
 ## 5. Medições reais
 
-Ver [Report/langgraph/etapa-05-reflexion.md](../Report/langgraph/etapa-05-reflexion.md), seção 6.
+Ver [Report/projeto-2-langgraph/etapa-05-reflexion.md](../../Report/projeto-2-langgraph/etapa-05-reflexion.md), seção 6.

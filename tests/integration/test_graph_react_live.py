@@ -1,4 +1,4 @@
-"""Projeto LangGraph, Etapa 1: compatibilidade real do tool calling do Ollama com o StateGraph ReAct.
+"""Projeto 2 (LangGraph), Etapa 1: compatibilidade real do tool calling do Ollama com o StateGraph ReAct.
 
 Não presume compatibilidade pelo nome do modelo: verifica, no grafo novo (``ToolNode`` + ``tools_condition``),
 vínculo das ferramentas, escolha, execução, uso do resultado, chamadas consecutivas e resposta final.

@@ -1,38 +1,38 @@
-# Report — Diário técnico por fase
+# Report — diários técnicos dos projetos
 
-Esta pasta reúne a documentação escrita **durante** o desenvolvimento, fase a fase. Ela é a matéria-prima do relatório técnico final.
+O repositório tem **dois projetos em sequência sobre o mesmo código**. Cada um tem o próprio diário, as próprias
+convenções de numeração e o próprio relatório final. O projeto 2 parte do código do projeto 1 e não reescreve o
+diário nem o relatório dele.
 
-## Diferença em relação a `docs/`
+| | Projeto 1 — LangChain | Projeto 2 — LangGraph |
+|---|---|---|
+| **Pasta do diário** | [projeto-1-langchain/](projeto-1-langchain/) | [projeto-2-langgraph/](projeto-2-langgraph/) |
+| **Unidade** | Fase (`fase-NN-*.md`, Fases 1 a 5) | Etapa (`etapa-NN-*.md`, Etapas 0 a 8) |
+| **Objetivo** | Agente de análise de criptoativos: chain estruturada → agente com ferramentas → memória → SQL/RAG → agente integrado com verificação e avaliação | Evoluir o agente para `StateGraph` explícito com checkpointer, gestão de histórico e uma segunda arquitetura de raciocínio (Reflexion), comparada ao ReAct |
+| **Orquestração** | `create_agent` (grafo pronto do LangChain 1.x) + `IntegratedAgentService` | `StateGraph` com nós e arestas declarados (`app/graph/`) |
+| **Estado da conversa** | SQLite de conversas + Mem0 | O mesmo, mais checkpoints do grafo por thread (`data/langgraph_checkpoints.sqlite3`) |
+| **Branch** | `main` | `feature/langgraph-stategraph-agent` (base: commit `0f9e5a6`) |
+| **Docs de referência** | [../docs/](../docs/) (arquivos na raiz de `docs/`) | [../docs/projeto-2-langgraph/](../docs/projeto-2-langgraph/) |
+| **Evidências** | `docs/evidence/{phase-4,phase-5,final,langsmith}/`, `benchmarks/results/` | `docs/evidence/langgraph/` |
+| **Relatório final** | `docs/final-report.md` + PDF (`make report`, capítulos em `projeto-1-langchain/relatorio-final/`) | `docs/projeto-2-langgraph/final-report.md` + PDF (Etapa 8, capítulos em `projeto-2-langgraph/relatorio-final/`) |
+| **Status** | Encerrado em 2026-11-13; relatório fechado | Em andamento (Etapas 0 a 5 concluídas) |
+
+## O que o projeto 2 reaproveita do projeto 1
+
+Sem cópia: os módulos do projeto 1 são importados. Ferramentas (`app/integrated/tools.py`), prompt do agente,
+verificação (`app/verification/`), memória Mem0 e resumo (`app/integrated/history.py`), configuração e a API. As
+poucas mudanças no código do projeto 1 são extrações de funções sem mudança de comportamento (registradas nos
+diários das Etapas 2, 4 e 5, com a suíte do projeto 1 passando inalterada).
+
+## Pasta `Report/` × `docs/`
 
 | Pasta | Conteúdo | Quando muda |
 |---|---|---|
-| `docs/` | Documentação de referência do sistema **como ele é agora** (arquitetura, decisões vigentes, evidências da fase) | Atualizada quando o sistema muda |
-| `Report/` | Narrativa **do que aconteceu**: hipóteses, decisões e seus motivos, problemas, tentativas que falharam, métricas, aprendizados | Só recebe acréscimos; o histórico não é reescrito |
+| `docs/` | Referência do sistema **como ele é agora** (arquitetura, decisões vigentes, evidências) | Quando o sistema muda |
+| `Report/` | Narrativa **do que aconteceu**: hipóteses, decisões e motivos, problemas, tentativas que falharam, métricas | Só recebe acréscimos; o histórico não é reescrito |
 
-## Fases
+## Convenções comuns
 
-| Fase | Documento | Status |
-|---|---|---|
-| 1 — Chain estruturada (LangChain + Ollama, sem APIs) | [fase-01-chain-estruturada.md](fase-01-chain-estruturada.md) | Concluída |
-| 2 — Agente com ferramentas (CoinPaprika, ReAct, roteamento, memória, Chroma, API HTTP) | [fase-02-agente-ferramentas.md](fase-02-agente-ferramentas.md) | Concluída |
-| 3 — Memória conversacional (SQLite, Mem0/Chroma, intenção e contexto, sessões persistentes) | [fase-03-memoria-conversacional.md](fase-03-memoria-conversacional.md) | Concluída |
-| 4 — Ferramentas externas e RAG existente (SQLite de snapshots, Text-to-Query, Retrieval Agent, Query Rewriting) | [fase-04-ferramentas-rag.md](fase-04-ferramentas-rag.md) | Concluída |
-| 5 — Agente integrado (`create_agent`), verificação de respostas, avaliação (LangSmith) e interface Streamlit | [fase-05-agente-integrado.md](fase-05-agente-integrado.md) | Concluída (diário consolidado em 2026-11-08; adendos em 2026-11-12 e 2026-11-13: seções 5.9 a 5.12 e 6.3) |
-
-## Convenções
-
-- Um arquivo por fase: `fase-NN-<tema>.md`, a partir de [_modelo-fase.md](_modelo-fase.md).
-- Registrar **datas absolutas** (AAAA-MM-DD), versões de modelo e bibliotecas e o ambiente (CPU/GPU) junto de cada métrica.
-- Toda afirmação de resultado aponta para a evidência (saída de comando, teste, arquivo do repositório).
-- Registrar também o que **não funcionou** e por quê. Para o relatório final, isso vale tanto quanto o que funcionou.
-- Pendências e perguntas abertas ficam no fim de cada fase e são retomadas na fase seguinte.
-
-## Relatório final
-
-Os capítulos comuns (repositório, uso de IA, introdução, arquitetura, decisões transversais, conclusão e referências) ficam em [relatorio-final/](relatorio-final/). O relatório completo é montado com:
-
-```bash
-make report        # ou ./scripts/generate-report.sh
-```
-
-O script confere os números citados contra as evidências (`scripts/verify_report_numbers.py`), monta `docs/final-report.md` na ordem definida em `REPORT_SOURCES` e gera o PDF com pandoc + XeLaTeX. Se algum número não bater com a evidência, nada é gerado.
+Datas absolutas, versões e ambiente junto de cada métrica, toda afirmação de resultado aponta para a evidência e o
+que não funcionou também é registrado. Modelo de capítulo: [projeto-1-langchain/_modelo-fase.md](projeto-1-langchain/_modelo-fase.md)
+(usado pelas fases e pelas etapas).

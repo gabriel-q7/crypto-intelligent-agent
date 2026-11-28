@@ -1,4 +1,4 @@
-"""Projeto LangGraph, Etapa 1: StateGraph ReAct explícito (agent → ToolNode → agent, tools_condition)."""
+"""Projeto 2 (LangGraph), Etapa 1: StateGraph ReAct explícito (agent → ToolNode → agent, tools_condition)."""
 
 import json
 

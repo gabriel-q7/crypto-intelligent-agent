@@ -24,7 +24,8 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-REPORT = REPO_ROOT / "Report"
+# Relatório do projeto 1 (Fases 1 a 5). O projeto 2 (LangGraph) fica em Report/projeto-2-langgraph/.
+REPORT = REPO_ROOT / "Report" / "projeto-1-langchain"
 FINAL = REPORT / "relatorio-final"
 
 FASE1 = REPORT / "fase-01-chain-estruturada.md"

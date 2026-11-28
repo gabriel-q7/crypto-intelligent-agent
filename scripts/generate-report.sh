@@ -20,20 +20,20 @@ REPO_URL="https://github.com/gabriel-q7/crypto-intelligent-agent/blob/main"
 
 # Paths are relative to the repository root. Their order is preserved.
 REPORT_SOURCES=(
-    "Report/relatorio-final/00-repositorio.md"
-    "Report/relatorio-final/01-uso-de-ia.md"
-    "Report/relatorio-final/02-introducao.md"
-    "Report/relatorio-final/03-arquitetura.md"
+    "Report/projeto-1-langchain/relatorio-final/00-repositorio.md"
+    "Report/projeto-1-langchain/relatorio-final/01-uso-de-ia.md"
+    "Report/projeto-1-langchain/relatorio-final/02-introducao.md"
+    "Report/projeto-1-langchain/relatorio-final/03-arquitetura.md"
 
-    "Report/fase-01-chain-estruturada.md"
-    "Report/fase-02-agente-ferramentas.md"
-    "Report/fase-03-memoria-conversacional.md"
-    "Report/fase-04-ferramentas-rag.md"
-    "Report/fase-05-agente-integrado.md"
+    "Report/projeto-1-langchain/fase-01-chain-estruturada.md"
+    "Report/projeto-1-langchain/fase-02-agente-ferramentas.md"
+    "Report/projeto-1-langchain/fase-03-memoria-conversacional.md"
+    "Report/projeto-1-langchain/fase-04-ferramentas-rag.md"
+    "Report/projeto-1-langchain/fase-05-agente-integrado.md"
 
-    "Report/relatorio-final/09-decisoes-transversais.md"
-    "Report/relatorio-final/10-conclusao.md"
-    "Report/relatorio-final/99-referencias.md"
+    "Report/projeto-1-langchain/relatorio-final/09-decisoes-transversais.md"
+    "Report/projeto-1-langchain/relatorio-final/10-conclusao.md"
+    "Report/projeto-1-langchain/relatorio-final/99-referencias.md"
 )
 
 # Checks every number quoted in the chapters against the evidence files.

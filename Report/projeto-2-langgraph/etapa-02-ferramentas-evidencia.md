@@ -22,7 +22,7 @@ verificação e a correção única do agente integrado como nós.
 
 ## 3. Solução implementada
 
-Grafo e tabelas de estado, nós e rotas em [docs/langgraph-architecture.md](../../docs/langgraph-architecture.md).
+Grafo e tabelas de estado, nós e rotas em [docs/projeto-2-langgraph/langgraph-architecture.md](../../docs/projeto-2-langgraph/langgraph-architecture.md).
 Resumo do fluxo:
 
 `START → prefetch → agent ⇄ tools → collect_evidence → verify_response → (revise_response → agent …) → finalize → END`

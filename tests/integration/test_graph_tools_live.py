@@ -1,4 +1,4 @@
-"""Projeto LangGraph, Etapa 2: grafo ReAct com as 9 ferramentas reais, verificação real e correção única.
+"""Projeto 2 (LangGraph), Etapa 2: grafo ReAct com as 9 ferramentas reais, verificação real e correção única.
 
 Mesmas peças do agente integrado (ferramentas, Text-to-Query, Retrieval Agent com Query Rewriting, verificador),
 obtidas do ``AppContainer``: nada é recriado. Cenários combinados exigidos: API + SQL e API + RAG.

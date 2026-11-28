@@ -1,16 +1,18 @@
-# Report — Crypto Intelligence Agent: evolução LangGraph
+# Projeto 2 — Crypto Intelligence Agent (LangGraph): diário técnico por etapa
 
-Diário técnico de um **projeto novo**. Ele usa como base o código do projeto anterior (Fases 1 a 5, diário em
-[../README.md](../README.md)) e não faz parte dele: o relatório das Fases 1 a 5 (`docs/final-report.md`) fica
-fechado e não é alterado.
+Diário do **projeto 2**. Ele usa como base o código do projeto 1 (Fases 1 a 5, diário em
+[../projeto-1-langchain/](../projeto-1-langchain/)) e não faz parte dele: o relatório do projeto 1
+(`docs/final-report.md`) fica fechado e não é alterado. Índice dos dois projetos em [../README.md](../README.md).
+Documentação de referência deste projeto em [docs/projeto-2-langgraph/](../../docs/projeto-2-langgraph/); evidências
+em `docs/evidence/langgraph/`.
 
-| | Projeto anterior (base) | Este projeto |
+| | Projeto 1 (base) | Projeto 2 (este) |
 |---|---|---|
 | Escopo | Fases 1 a 5: chain, agente com ferramentas, memória, RAG, agente integrado (`create_agent`), verificação, avaliação | `StateGraph` explícito, `ToolNode` + `tools_condition`, checkpointer SQLite com `thread_id`, gestão de histórico, Reflexion × ReAct |
 | Código | `app/` até o commit `0f9e5a6` (mantido como baseline) | Novos módulos sobre o mesmo `app/`, reaproveitando ferramentas, verificação e memória |
 | Branch | `main` | `feature/langgraph-stategraph-agent` |
-| Diário | `Report/fase-NN-*.md` | `Report/langgraph/etapa-NN-*.md` |
-| Relatório final | `docs/final-report.md` | `docs/langgraph-final-report.md` (capítulos em `Report/langgraph/relatorio-final/`) |
+| Diário | `Report/projeto-1-langchain/fase-NN-*.md` | `Report/projeto-2-langgraph/etapa-NN-*.md` |
+| Relatório final | `docs/final-report.md` | `docs/projeto-2-langgraph/final-report.md` (capítulos em `Report/projeto-2-langgraph/relatorio-final/`) |
 
 ## Etapas
 
@@ -28,6 +30,6 @@ fechado e não é alterado.
 
 ## Convenções
 
-As mesmas do diário anterior: datas absolutas, versões e ambiente junto de cada métrica, toda afirmação de resultado
+As mesmas do projeto 1: datas absolutas, versões e ambiente junto de cada métrica, toda afirmação de resultado
 aponta para a evidência, o que não funcionou também é registrado. Estrutura de cada etapa a partir de
-[../_modelo-fase.md](../_modelo-fase.md).
+[_modelo-fase.md](../projeto-1-langchain/_modelo-fase.md).

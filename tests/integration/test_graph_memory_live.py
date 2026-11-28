@@ -1,4 +1,4 @@
-"""Projeto LangGraph, Etapa 4: gestão do histórico com Ollama, ferramentas, verificador e Mem0/resumo reais.
+"""Projeto 2 (LangGraph), Etapa 4: gestão do histórico com Ollama, ferramentas, verificador e Mem0/resumo reais.
 
 1. Repete o seguimento da Etapa 3 ("E o Ethereum? Qual dos dois…"): a observação do BTC do turno anterior agora
    entra na evidência (decisão de 2026-11-28), então a afirmação sobre o BTC deve ser sustentada.
