@@ -41,9 +41,9 @@ def two_calls(*assets: str) -> AIMessage:
 
 def test_graph_structure_is_explicit():
     graph = build_react_graph(scripted("ok"), [market_tool()]).get_graph()
-    assert set(graph.nodes) == {START, "agent", "tools", "collect_evidence", "finalize", END}
+    assert set(graph.nodes) == {START, "manage_history", "agent", "tools", "collect_evidence", "finalize", END}
     edges = {(e.source, e.target, e.conditional) for e in graph.edges}
-    assert (START, "agent", False) in edges
+    assert (START, "manage_history", False) in edges and ("manage_history", "agent", False) in edges
     assert ("agent", "tools", True) in edges               # tools_condition: há tool_calls
     assert ("agent", "collect_evidence", True) in edges    # tools_condition: sem tool_calls
     assert ("tools", "agent", False) in edges              # volta ao raciocínio após a ferramenta
@@ -143,6 +143,6 @@ def test_collect_evidence_ignores_ai_messages_with_tool_calls():
 
 def test_graph_config_sets_limit_thread_and_metadata():
     config = graph_config(6, thread_id="s1", session="abc")
-    assert config["recursion_limit"] == 34  # 6 iterações × 2 passadas (resposta + 1 correção)
+    assert config["recursion_limit"] == 35  # 6 iterações × 2 passadas (resposta + 1 correção)
     assert config["configurable"] == {"thread_id": "s1"}
     assert config["metadata"] == {"architecture": "react_graph", "session": "abc"}

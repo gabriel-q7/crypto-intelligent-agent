@@ -54,7 +54,8 @@ condicional, persistência e recuperação.
 
 ```mermaid
 flowchart TD
-    S([START]) --> P[prefetch<br/>só comparação entre redes]
+    S([START]) --> H[manage_history<br/>filtragem, recorte, resumo + Mem0]
+    H --> P[prefetch<br/>só comparação entre redes]
     P --> A[agent<br/>ChatOllama + bind_tools]
     A -- "tools_condition: tool_calls" --> T[tools<br/>ToolNode]
     T --> A
@@ -82,7 +83,10 @@ flowchart TD
 | `verification_result` | substitui | `VerificationResult` serializado (NLI, achados lógicos, instruções de correção) |
 | `correction_attempts`, `original_answer`, `original_status` | substitui | Correção única |
 | `llm_calls` | soma de listas, zerada por turno (`Overwrite`) | Por chamada ao modelo: latência, ferramentas pedidas, tokens |
-| `final_response`, `execution_metadata` | substitui | Resposta entregue; status (`complete`/`partial`/`failed`) e limitações |
+| `final_response`, `execution_metadata` | substitui | Resposta entregue; status (`complete`/`partial`/`failed`), limitações e estatísticas do histórico |
+| `session_id` | substitui | Conversa dona da thread (resumo e Mem0) |
+| `history_ids` | substitui | Ids das mensagens de turnos anteriores que vão ao modelo (após filtragem e recorte) |
+| `memory_context` | substitui | Resumo + memórias Mem0 do turno, somados ao prompt do sistema |
 
 Tudo é serializável em JSON (dicts, não modelos Pydantic), porque o estado vai para o checkpoint (Etapa 3). O
 prompt do sistema (`SYSTEM_PROMPT` do agente integrado) é injetado pelo nó `agent` a cada chamada e não entra
@@ -92,13 +96,14 @@ no estado. `turn_input` monta a entrada de cada turno: dá `id` à pergunta e ze
 
 | Nó | Responsabilidade | Reaproveita |
 |---|---|---|
+| `manage_history` | Filtra e recorta os turnos anteriores (orçamento de tokens) e monta resumo + Mem0 | `trim_messages`, `SessionHistoryAdapter.context` |
 | `prefetch` | Comparação entre redes: consulta base, perfil e mercado de cada rede antes do modelo; nas demais perguntas não faz nada | `network_comparison`, `comparison_calls`, `prefetch_messages`, `comparison_instruction` |
 | `agent` | Chama o modelo com as ferramentas vinculadas (uma vez, na montagem); registra latência e tokens | `SYSTEM_PROMPT` |
 | `tools` | `ToolNode` com as 9 ferramentas; várias chamadas da mesma mensagem; mede latência (`wrap_tool_call`) | `structured_tools` |
-| `collect_evidence` | Trajetória, observações e resposta atual do turno inteiro (pré-consulta + laço + correção) | `trajectory` |
+| `collect_evidence` | Trajetória do turno; evidência = observações do turno + observações de turnos anteriores visíveis ao modelo | `trajectory` |
 | `verify_response` | Verifica a resposta contra as observações reais | `VerificationService` |
 | `revise_response` | Feedback estruturado (verificação + falhas do agente por regra) como nova mensagem | `correction_feedback` |
-| `finalize` | Resposta cautelosa se a correção falhou, ajustes garantidos por código, status e limitações | `settle_correction`, `deliverable_answer`, `reply_status` |
+| `finalize` | Resposta cautelosa se a correção falhou, ajustes garantidos por código, status e limitações; troca o rascunho pela resposta entregue no estado | `settle_correction`, `deliverable_answer`, `reply_status` |
 
 As funções de política (`agent_failed`, `should_correct`, `correction_feedback`, `settle_correction`,
 `deliverable_answer`, `reply_status`) foram **extraídas** de `IntegratedAgentService` para funções de módulo em
@@ -122,8 +127,8 @@ verde). O serviço da Fase 5 e o grafo chamam as mesmas funções; nada foi dupl
   inválidos e relança as outras exceções, o que derrubaria o turno. `tool_error_observation` converte qualquer
   exceção na mesma observação JSON de erro das ferramentas (`ok=false`, `kind=tool_error`), com `status="error"`.
 - **Limite de passos.** `graph_config(max_iterations)` define `recursion_limit` para até `max_iterations`
-  rodadas de ferramenta em cada passada (resposta + 1 correção), mais pré-consulta, `revise_response`,
-  `finalize` e a folga que o LangGraph exige (passos < limite): 34 com `AGENT_MAX_ITERATIONS=6`. Excedido →
+  rodadas de ferramenta em cada passada (resposta + 1 correção), mais `manage_history`, pré-consulta, `revise_response`,
+  `finalize` e a folga que o LangGraph exige (passos < limite): 35 com `AGENT_MAX_ITERATIONS=6`. Excedido →
   `GraphRecursionError`.
 - **Correção limitada.** `max_corrections` (padrão `MAX_CORRECTIONS=1`, do projeto-base) torna o laço
   `verify → revise → agent` finito.
@@ -164,3 +169,17 @@ Evidência real (2026-11-24, `gemma4:e2b`, CPU):
 O grafo compila com um `SqliteSaver` (`data/langgraph_checkpoints.sqlite3`) e usa `thread_id = session_id`.
 Detalhes, divisão de responsabilidades com o SQLite de conversas e testes em
 [langgraph-persistence.md](langgraph-persistence.md).
+
+## 7. Gestão do histórico (Etapa 4)
+
+O nó `manage_history` filtra (mensagens internas, rascunhos, chamadas órfãs) e recorta por turno inteiro os
+turnos anteriores dentro de um orçamento de tokens, e injeta resumo + Mem0 no prompt do sistema. Detalhes em
+[langgraph-memory-management.md](langgraph-memory-management.md).
+
+## 8. Arquitetura alternativa: Reflexion (Etapa 5)
+
+Grafo separado (`build_reflexion_graph`, [app/graph/reflexion.py](../app/graph/reflexion.py)) sobre as mesmas
+ferramentas, histórico, evidência, verificação e `finalize`: `generate_initial_answer ⇄ tools → collect_evidence →
+verify_answer → reflect → revise_answer ⇄ tools → … → evaluate_final_answer → finalize`. Estado `ReflexionState`
+(`ReactState` + `reflections`, `candidates`), thread `<sessão>:reflexion`. Reflexão estruturada, regras de
+fundamentação da crítica e política de iteração em [reasoning-strategies.md](reasoning-strategies.md).

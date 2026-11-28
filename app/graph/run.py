@@ -6,7 +6,7 @@ arquiteturas sejam medidas pela mesma régua.
 
 import time
 import uuid
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 
 from langchain_core.messages import BaseMessage, HumanMessage
@@ -21,8 +21,8 @@ from app.integrated.service import MAX_CORRECTIONS
 from app.verification.schemas import VerificationResult
 
 # Passos (super-steps) por passada do laço: 2 por iteração ReAct (agent + tools) + a última chamada ao agente
-# + collect_evidence + verify_response. Fora das passadas: prefetch, revise_response (1 por correção), finalize
-# e a folga que o LangGraph exige (passos < limite).
+# + collect_evidence + verify_response. Fora das passadas: manage_history, prefetch, revise_response (1 por
+# correção), finalize e a folga que o LangGraph exige (passos < limite).
 NODES_PER_ITERATION = 2
 NODES_PER_PASS = 3
 
@@ -47,7 +47,7 @@ class GraphRun:
 
 def recursion_limit(max_iterations: int, max_corrections: int = MAX_CORRECTIONS) -> int:
     passes = max_corrections + 1
-    return 1 + passes * (max_iterations * NODES_PER_ITERATION + NODES_PER_PASS) + max_corrections + 1 + 1
+    return 2 + passes * (max_iterations * NODES_PER_ITERATION + NODES_PER_PASS) + max_corrections + 1 + 1
 
 
 def graph_config(
@@ -69,8 +69,12 @@ def graph_config(
     return config
 
 
-def turn_input(question: str, history: Sequence[BaseMessage] = ()) -> dict:
-    """Entrada de um turno: a pergunta ganha um ``id`` (início do turno) e os campos do turno anterior são zerados."""
+def turn_input(
+    question: str, history: Sequence[BaseMessage] = (), session_id: str | None = None, extra: Mapping | None = None
+) -> dict:
+    """Entrada de um turno: a pergunta ganha um ``id`` (início do turno) e os campos do turno anterior são zerados.
+
+    ``extra``: campos de turno de outra arquitetura (ex.: Reflexion) que também precisam ser zerados."""
     turn_id = f"turn-{uuid.uuid4().hex}"
     return {
         "messages": [*history, HumanMessage(content=question, id=turn_id)],
@@ -86,6 +90,10 @@ def turn_input(question: str, history: Sequence[BaseMessage] = ()) -> dict:
         "llm_calls": Overwrite([]),
         "final_response": "",
         "execution_metadata": {},
+        "session_id": session_id,
+        "history_ids": None,
+        "memory_context": "",
+        **(extra or {}),
     }
 
 
@@ -94,6 +102,8 @@ def run_react(
     question: str,
     history: Sequence[BaseMessage] = (),
     config: RunnableConfig | None = None,
+    session_id: str | None = None,
+    turn_extra: Mapping | None = None,
 ) -> GraphRun:
     """Um turno. Com checkpointer e ``thread_id`` no ``config``, o histórico vem do checkpoint da thread: não
     passe ``history`` (as mensagens se repetiriam no estado)."""
@@ -102,7 +112,7 @@ def run_react(
         state = graph.get_state(config)
         if state.values.get("messages"):
             raise ValueError("thread com estado salvo: o histórico vem do checkpoint, não de history")
-    return graph_run(graph.invoke(turn_input(question, history), config=config), started)
+    return graph_run(graph.invoke(turn_input(question, history, session_id, turn_extra), config=config), started)
 
 
 def resume_react(graph: CompiledStateGraph, config: RunnableConfig) -> GraphRun:

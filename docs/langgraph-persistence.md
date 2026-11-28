@@ -80,18 +80,18 @@ Ollama, ferramentas e verificador reais: 4 passed. Evidência:
 | Isolamento (thread B): "Sobre qual criptomoeda eu perguntei antes?" | Nenhuma ferramenta; "Não foi possível identificar nenhuma criptomoeda mencionada…"; nenhuma mensagem de A em B |
 | Reinício (processo Python novo, nova conexão, novo grafo): "Quais foram os dois ativos que eu perguntei?" | Thread com 10 mensagens recuperada; resposta cita Bitcoin e Ethereum |
 
-## 4. Limitações e pontos abertos (insumos da Etapa 4)
+## 4. Limitações e pontos abertos
 
-1. **Evidência × contexto.** No seguimento, o modelo reaproveitou o preço do BTC do turno anterior, mas a
-   verificação só usa as observações do turno atual: a afirmação saiu "não confirmada" e a resposta, cautelosa.
-   Proposta para a Etapa 4: a evidência da verificação passa a ser **as observações que o modelo de fato viu**
-   (as do turno + as de turnos anteriores que sobrarem após o recorte), com o horário de coleta original.
+Os pontos 1, 3 e 4 abaixo foram tratados na Etapa 4 ([langgraph-memory-management.md](langgraph-memory-management.md)).
+
+1. ~~Evidência × contexto~~ (Etapa 4): a evidência passou a ser as observações que o modelo viu, incluindo as de
+   turnos anteriores mantidas após o recorte, com o horário de coleta original.
 2. **Afirmações sobre a própria conversa** ("você perguntou sobre X") não têm evidência de ferramenta e saem
    "não confirmadas" (mesmo comportamento do projeto-base).
-3. **Mensagens internas na thread.** O feedback da correção (`HumanMessage` "Revisão automática…") e a instrução
-   da pré-consulta ficam no estado e seriam vistos nos turnos seguintes. A Etapa 4 deve filtrá-las do contexto.
-4. **Crescimento.** Após 2 turnos, a thread A tinha 10 mensagens e 22 checkpoints; o segundo turno usou 8.200
-   tokens de entrada em 3 chamadas. Sem recorte, o contexto cresce a cada turno (Etapa 4).
+3. ~~Mensagens internas na thread~~ (Etapa 4): continuam no checkpoint para auditoria, mas não vão ao modelo nos
+   turnos seguintes.
+4. ~~Crescimento do contexto~~ (Etapa 4): recorte por turno dentro de um orçamento de tokens; o checkpoint guarda
+   tudo.
 5. **Sessões antigas** (anteriores ao checkpointer) não têm thread; o serviço da Etapa 7 precisa iniciar a thread
    a partir do histórico do SQLite de conversas.
 6. **Histórico de checkpoints** não é podado: cada super-step fica gravado. Aceitável no volume atual; só a

@@ -16,6 +16,10 @@ estado vai para o checkpoint (Etapa 3).
 - ``llm_calls``: uma entrada por chamada ao modelo (latência, ferramentas pedidas, tokens). Redutor de soma; a
   entrada de cada turno zera a lista (``Overwrite``), então ela mede só o turno.
 - ``final_response`` / ``execution_metadata``: resposta entregue e status, limitações e contadores do turno.
+- ``session_id``: conversa dona da thread (memória Mem0 e resumo do projeto-base).
+- ``history_ids``: ids das mensagens de turnos anteriores que vão ao modelo neste turno (após filtragem e
+  recorte, ``app/graph/memory.py``). ``None`` = sem gestão de histórico (todas as mensagens).
+- ``memory_context``: resumo + memórias Mem0 do turno, injetado no prompt do sistema (não em ``messages``).
 """
 
 import operator
@@ -47,3 +51,6 @@ class ReactState(TypedDict, total=False):
     llm_calls: Annotated[list[LLMCall], operator.add]
     final_response: str
     execution_metadata: dict
+    session_id: str | None
+    history_ids: list[str] | None
+    memory_context: str

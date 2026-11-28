@@ -20,8 +20,8 @@ fechado e não é alterado.
 | 1 — StateGraph mínimo (agente, ToolNode, tools_condition) | [etapa-01-stategraph-minimo.md](etapa-01-stategraph-minimo.md) | Concluída em 2026-11-23 |
 | 2 — Integração completa das ferramentas, evidência e verificação | [etapa-02-ferramentas-evidencia.md](etapa-02-ferramentas-evidencia.md) | Concluída em 2026-11-24 |
 | 3 — Checkpointer persistente e threads | [etapa-03-checkpointer-threads.md](etapa-03-checkpointer-threads.md) | Concluída em 2026-11-24 |
-| 4 — Gestão do histórico | — | Pendente |
-| 5 — Reflexion | — | Pendente |
+| 4 — Gestão do histórico | [etapa-04-gestao-historico.md](etapa-04-gestao-historico.md) | Concluída em 2026-11-28 |
+| 5 — Reflexion | [etapa-05-reflexion.md](etapa-05-reflexion.md) | Concluída em 2026-11-28 |
 | 6 — Avaliação ReAct × Reflexion | — | Pendente |
 | 7 — Integração na aplicação | — | Pendente |
 | 8 — Documentação e relatório final | — | Pendente |

@@ -146,9 +146,9 @@ def should_correct(message: str, run: AgentRun, verification: VerificationResult
         agent_failed(message, run) and verification.status != "verification_failed")
 
 
-def correction_feedback(message: str, first: AgentRun, verification: VerificationResult) -> str:
-    """Feedback estruturado da correção única: instruções da verificação + falhas do agente detectadas por regra."""
-    instructions = list(verification.correction_instructions)
+def agent_failure_instructions(message: str, first: AgentRun) -> list[str]:
+    """Instruções para as falhas do agente detectadas por regra (``agent_failed``), na ordem de prioridade."""
+    instructions: list[str] = []
     if not first.answer.strip():
         instructions.insert(0, f"a resposta final veio vazia: responda à pergunta \"{message}\" com base nas "
                                "observações das ferramentas acima")
@@ -167,7 +167,12 @@ def correction_feedback(message: str, first: AgentRun, verification: Verificatio
                                f"não foi usada: chame get_price_history (asset={assets[0]!r}, days={days}) para cada "
                                "ativo e liste o preço de cada dia com fonte (CoinPaprika); a falta de registros no "
                                "banco local não impede a resposta")
-    return correction_message(instructions)
+    return instructions
+
+
+def correction_feedback(message: str, first: AgentRun, verification: VerificationResult) -> str:
+    """Feedback estruturado da correção única: instruções da verificação + falhas do agente detectadas por regra."""
+    return correction_message([*agent_failure_instructions(message, first), *verification.correction_instructions])
 
 
 def settle_correction(

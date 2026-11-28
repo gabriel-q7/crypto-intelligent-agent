@@ -258,8 +258,18 @@ class GraphSettings:
     # Projeto LangGraph: checkpoints do grafo (estado de execução por thread_id). Arquivo próprio, separado das
     # conversas (fonte da verdade das mensagens), do Mem0, do Chroma e dos snapshots de mercado.
     checkpoint_db_path: str = "data/langgraph_checkpoints.sqlite3"
+    # Reflexion: ciclos reflexão → revisão por turno. Pequeno e limitado (cada ciclo custa 2+ chamadas ao modelo
+    # e uma verificação completa); valores fora de 0..REFLEXION_MAX_LIMIT são recusados.
+    reflexion_max_reflections: int = 1
+
+
+REFLEXION_MAX_LIMIT = 3
 
 
 def get_graph_settings() -> GraphSettings:
     defaults = GraphSettings()
-    return GraphSettings(checkpoint_db_path=os.getenv("GRAPH_CHECKPOINT_DB_PATH", defaults.checkpoint_db_path))
+    reflections = _env_int("GRAPH_REFLEXION_MAX_REFLECTIONS", defaults.reflexion_max_reflections)
+    if not 0 <= reflections <= REFLEXION_MAX_LIMIT:
+        raise ValueError(f"GRAPH_REFLEXION_MAX_REFLECTIONS deve estar entre 0 e {REFLEXION_MAX_LIMIT}")
+    return GraphSettings(checkpoint_db_path=os.getenv("GRAPH_CHECKPOINT_DB_PATH", defaults.checkpoint_db_path),
+                         reflexion_max_reflections=reflections)

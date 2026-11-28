@@ -63,8 +63,10 @@ def test_follow_up_resumes_from_checkpoint_in_a_separate_request(db):
     assert any(isinstance(m, ToolMessage) and "81545.05" in m.content for m in turn2_input)
     assert "Qual o preço do BTC?" in contents(turn2_input)
     assert calls == ["BTC", "ETH"]                                                # 7–8: continua sem repetir o BTC
-    assert [s.tool for s in second.steps] == ["get_market_data"]                  # evidência só do turno atual
-    assert second.observations[0]["data"]["symbol"] == "ETH"
+    assert [s.tool for s in second.steps] == ["get_market_data"]                  # trajetória só do turno atual
+    # evidência = o que o modelo viu: BTC do turno anterior (marcado, horário original) + ETH deste turno
+    assert [(o["data"]["symbol"], o.get("context")) for o in second.observations] == [
+        ("BTC", "previous_turn"), ("ETH", None)]
     assert len(second.llm_calls) == 2                                             # métricas zeradas por turno
     assert len(graph.get_state(thread).values["messages"]) == 8
     close_checkpointer(saver)

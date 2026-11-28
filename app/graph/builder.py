@@ -1,10 +1,11 @@
 """Montagem do grafo ReAct (separada da inicialização da aplicação).
 
-    START → [prefetch] → agent ─┬─(tool_calls)→ tools → agent              (laço ReAct)
-                                └─(sem tool_calls)→ collect_evidence
+    START → manage_history → [prefetch] → agent ─┬─(tool_calls)→ tools → agent   (laço ReAct)
+                                                 └─(sem tool_calls)→ collect_evidence
     collect_evidence → [verify_response ─┬─(corrigir)→ revise_response → agent
                                          └─(ok/limite)→ finalize] → END
 
+``manage_history`` filtra e recorta os turnos anteriores e monta o contexto de memória (``app/graph/memory.py``).
 Nós entre colchetes são opcionais: ``prefetch`` (comparações entre redes) e a verificação (sem verificador,
 ``collect_evidence`` vai direto ao ``finalize``). O grafo é compilado uma vez e reaproveitado entre requisições:
 os nós não guardam estado próprio (tudo vive em ``ReactState``).
@@ -20,10 +21,13 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.prebuilt import ToolNode
 
+from app.config import ConversationSettings
+from app.graph.memory import MemoryProvider
 from app.graph.nodes import (
     collect_evidence,
     finalize,
     make_agent_node,
+    make_history_node,
     make_prefetch_node,
     make_verify_node,
     revise_response,
@@ -54,6 +58,8 @@ def build_react_graph(
     verifier: VerificationService | None = None,
     max_corrections: int = MAX_CORRECTIONS,
     prefetch: bool = False,
+    history_max_tokens: int = ConversationSettings().context_budget_tokens,
+    memory: MemoryProvider | None = None,
     checkpointer: BaseCheckpointSaver | None = None,
     system_prompt: str = SYSTEM_PROMPT,
     name: str = "react_graph",
@@ -64,13 +70,15 @@ def build_react_graph(
                                      wrap_tool_call=timed_tool_call))
     graph.add_node("collect_evidence", collect_evidence)
     graph.add_node("finalize", finalize)
+    graph.add_node("manage_history", make_history_node(history_max_tokens, memory))
+    graph.add_edge(START, "manage_history")
 
     if prefetch:
         graph.add_node("prefetch", make_prefetch_node(tools))
-        graph.add_edge(START, "prefetch")
+        graph.add_edge("manage_history", "prefetch")
         graph.add_edge("prefetch", "agent")
     else:
-        graph.add_edge(START, "agent")
+        graph.add_edge("manage_history", "agent")
 
     graph.add_conditional_edges("agent", route_after_agent, agent_routes("collect_evidence"))
     graph.add_edge("tools", "agent")

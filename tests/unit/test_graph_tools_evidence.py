@@ -65,10 +65,10 @@ def calls_msg(*calls: tuple[str, dict]) -> AIMessage:
 
 def test_full_graph_structure():
     graph = build_react_graph(scripted("ok"), tools(), verifier=ScriptedVerifier(), prefetch=True).get_graph()
-    assert set(graph.nodes) == {START, "prefetch", "agent", "tools", "collect_evidence", "verify_response",
+    assert set(graph.nodes) == {START, "manage_history", "prefetch", "agent", "tools", "collect_evidence", "verify_response",
                                 "revise_response", "finalize", END}
     edges = {(e.source, e.target, e.conditional) for e in graph.edges}
-    assert {(START, "prefetch", False), ("prefetch", "agent", False), ("agent", "tools", True),
+    assert {(START, "manage_history", False), ("manage_history", "prefetch", False), ("prefetch", "agent", False), ("agent", "tools", True),
             ("agent", "collect_evidence", True), ("tools", "agent", False),
             ("collect_evidence", "verify_response", False), ("verify_response", "revise_response", True),
             ("verify_response", "finalize", True), ("revise_response", "agent", False),
@@ -113,13 +113,14 @@ def test_sql_failure_then_api_fallback_is_reported_as_partial():
                                            "mas os snapshots cobrem 0 dia(s)"]
 
 
-def test_evidence_covers_only_current_turn():
+def test_trajectory_is_current_turn_and_evidence_adds_visible_previous_observations():
     old = [HumanMessage(content="Preço do ETH?"), tool_call("get_market_data", {"asset": "ETH"}, "old"),
            ToolMessage(content=json.dumps(OBS_ETH), tool_call_id="old", name="get_market_data"),
            AIMessage(content="ETH US$ 2.426.")]
     llm = scripted(tool_call("get_market_data", {"asset": "BTC"}, "c1"), "BTC US$ 81.545.")
     run = run_react(build_react_graph(llm, tools()), "E o BTC?", history=old)
-    assert run.observations == [OBS_BTC]
+    assert [s.tool for s in run.steps] == ["get_market_data"] and run.steps[0].args == {"asset": "BTC"}
+    assert run.observations == [{**OBS_ETH, "context": "previous_turn"}, OBS_BTC]  # horário original preservado
     assert len(run.messages) == len(old) + 4
 
 
