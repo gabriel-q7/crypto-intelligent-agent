@@ -4,17 +4,42 @@ Aplicação HTTP (FastAPI) com LangChain e Ollama para análise de criptoativos,
 
 ## Dois projetos sobre o mesmo código
 
-| | Projeto 1 — LangChain (Fases 1 a 5) | Projeto 2 — LangGraph (Etapas 0 a 8) |
+| | Projeto 1 — LangChain (Fases 1 a 5) | Projeto 2 — LangGraph (Etapas 0 a 13) |
 |---|---|---|
-| O que é | O agente descrito abaixo: chain, ferramentas, memória, SQL/RAG, agente integrado verificado | Evolução do agente para `StateGraph` explícito, checkpointer, gestão de histórico e Reflexion × ReAct |
+| O que é | O agente descrito abaixo: chain, ferramentas, memória, SQL/RAG, agente integrado verificado | Evolução do agente para `StateGraph` explícito, checkpointer, gestão de histórico e Reflexion × ReAct; Stage 2: supervisor hierárquico com agentes de pesquisa e verificação |
 | Código | `app/` (exceto `app/graph/`) | `app/graph/`, importando ferramentas, verificação e memória do projeto 1 |
 | Diário | [Report/projeto-1-langchain/](Report/projeto-1-langchain/) | [Report/projeto-2-langgraph/](Report/projeto-2-langgraph/) |
 | Documentação | [docs/](docs/) | [docs/projeto-2-langgraph/](docs/projeto-2-langgraph/) |
 | Relatório final | `docs/final-report.md` + PDF (`make report`) | `docs/projeto-2-langgraph/final-report.md` + PDF (Etapa 8) |
-| Status | Encerrado | Em andamento, branch `feature/langgraph-stategraph-agent` |
+| Status | Encerrado | Em andamento; Stage 2 na branch `feature/langgraph-multi-agent-supervisor` |
 
 Índice dos diários: [Report/README.md](Report/README.md). O restante deste README descreve o projeto 1 (a aplicação
 em uso); a seleção do grafo do projeto 2 pela API entra na Etapa 7.
+
+### Projeto 2, Stage 2: composição multiagente
+
+```text
+pergunta → supervisor.plan ─┬─ simples → grafo ReAct de agente único (inalterado)
+                            └─ complexa → pesquisa (subgrafo: ferramentas, evidência)
+                                          → verificação (subgrafo: NLI local, lógica, idade, lacunas)
+                                          → revisão (no máximo 1) → composição com ressalvas
+```
+
+Supervisor com checkpointer SQLite (thread `<sessão>:multi_agent`); especialistas em subgrafos com persistência por
+invocação, comunicação só por contratos Pydantic, estado privado (mensagens, chamadas de ferramenta, contexto do RAG)
+fora do estado compartilhado. Mesmo Ollama, ferramentas, verificador e Mem0 do agente único; API e Streamlit sem
+mudança. Código em `app/graph/multi_agent/`; documentação em
+[docs/projeto-2-langgraph/multi-agent-architecture.md](docs/projeto-2-langgraph/multi-agent-architecture.md),
+[agent-cooperation-protocol.md](docs/projeto-2-langgraph/agent-cooperation-protocol.md),
+[orchestrator-comparison-autogen.md](docs/projeto-2-langgraph/orchestrator-comparison-autogen.md),
+[multi-agent-evaluation.md](docs/projeto-2-langgraph/multi-agent-evaluation.md) e no relatório
+[multi-agent-evolution-final-report.md](docs/projeto-2-langgraph/multi-agent-evolution-final-report.md).
+
+```bash
+docker compose run --rm --no-deps app pytest tests/unit/test_multi_agent.py           # offline (sem modelo)
+docker compose run --rm app pytest -m "integration or network" tests/integration/test_multi_agent_live.py -v -s
+                                                                                     # avaliação A/B/C real
+```
 
 ## Projeto 1: o que a aplicação faz
 
@@ -47,6 +72,7 @@ app/
   verification/      Fase 5: afirmações, evidência, NLI, coerência lógica, política de correção
   evaluation/        Fase 5: alvo, avaliadores (resposta e trajetória) e runner LangSmith
   graph/             projeto 2: StateGraph ReAct e Reflexion, checkpointer, gestão do histórico
+    multi_agent/     projeto 2, Stage 2: supervisor, agentes de pesquisa e verificação, contratos
 ui/                  Fase 5: interface Streamlit (só consome a API)
 evaluation/          dataset de avaliação versionado (phase5_dataset.json)
   memory/            memória de conversa limitada
@@ -57,10 +83,10 @@ benchmarks/          perguntas e resultados do benchmark de modelos
 tests/unit/          offline (LLM falso, API simulada)
 tests/integration/   Ollama (marcador integration) e internet (marcador network)
 docs/                projeto 1: arquitetura, decisões, prompts, confiabilidade, evidências
-  projeto-2-langgraph/   projeto 2: grafo, persistência, histórico, ReAct × Reflexion
+  projeto-2-langgraph/   projeto 2: grafo, persistência, histórico, ReAct × Reflexion, multiagente
 Report/
   projeto-1-langchain/   diário por fase (Fases 1 a 5) e capítulos do relatório final
-  projeto-2-langgraph/   diário por etapa (Etapas 0 a 8)
+  projeto-2-langgraph/   diário por etapa (Etapas 0 a 13)
 ```
 
 ## Executar

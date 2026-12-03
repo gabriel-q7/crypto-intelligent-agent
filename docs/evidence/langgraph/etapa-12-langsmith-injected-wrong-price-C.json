@@ -1,0 +1,963 @@
+{
+ "trace_id": "01a224d3-0187-7607-9ff6-950b737af780",
+ "project": "crypto-intelligence-agent",
+ "root_start": "2026-11-29T01:02:17.991751+00:00",
+ "runs": [
+  {
+   "depth": 0,
+   "name": "multi_agent_supervisor",
+   "run_type": "chain",
+   "latency_s": 24.732088,
+   "status": "success",
+   "tags": [
+    "multi_agent"
+   ],
+   "agent": null,
+   "attempt": null,
+   "langgraph_node": null,
+   "total_tokens": 6616
+  },
+  {
+   "depth": 1,
+   "name": "plan",
+   "run_type": "chain",
+   "latency_s": 0.000967,
+   "status": "success",
+   "tags": [
+    "multi_agent"
+   ],
+   "agent": null,
+   "attempt": null,
+   "langgraph_node": "plan",
+   "total_tokens": 0
+  },
+  {
+   "depth": 2,
+   "name": "route_after_plan",
+   "run_type": "chain",
+   "latency_s": 0.000196,
+   "status": "success",
+   "tags": [
+    "multi_agent",
+    "seq:step:3"
+   ],
+   "agent": null,
+   "attempt": null,
+   "langgraph_node": "plan",
+   "total_tokens": 0
+  },
+  {
+   "depth": 1,
+   "name": "manage_history",
+   "run_type": "chain",
+   "latency_s": 0.000456,
+   "status": "success",
+   "tags": [
+    "multi_agent"
+   ],
+   "agent": null,
+   "attempt": null,
+   "langgraph_node": "manage_history",
+   "total_tokens": 0
+  },
+  {
+   "depth": 1,
+   "name": "assign_research",
+   "run_type": "chain",
+   "latency_s": 0.000396,
+   "status": "success",
+   "tags": [
+    "multi_agent"
+   ],
+   "agent": null,
+   "attempt": null,
+   "langgraph_node": "assign_research",
+   "total_tokens": 0
+  },
+  {
+   "depth": 1,
+   "name": "research",
+   "run_type": "chain",
+   "latency_s": 0.141285,
+   "status": "success",
+   "tags": [
+    "multi_agent"
+   ],
+   "agent": null,
+   "attempt": null,
+   "langgraph_node": "research",
+   "total_tokens": 0
+  },
+  {
+   "depth": 2,
+   "name": "research_agent",
+   "run_type": "chain",
+   "latency_s": 0.140393,
+   "status": "success",
+   "tags": [
+    "multi_agent",
+    "seq:step:1",
+    "specialist:research"
+   ],
+   "agent": "research",
+   "attempt": 1,
+   "langgraph_node": "research",
+   "total_tokens": 0
+  },
+  {
+   "depth": 3,
+   "name": "receive_task",
+   "run_type": "chain",
+   "latency_s": 0.001106,
+   "status": "success",
+   "tags": [
+    "multi_agent",
+    "specialist:research"
+   ],
+   "agent": "research",
+   "attempt": 1,
+   "langgraph_node": "receive_task",
+   "total_tokens": 0
+  },
+  {
+   "depth": 4,
+   "name": "route_after_receive",
+   "run_type": "chain",
+   "latency_s": 0.000276,
+   "status": "success",
+   "tags": [
+    "multi_agent",
+    "specialist:research",
+    "seq:step:3"
+   ],
+   "agent": "research",
+   "attempt": 1,
+   "langgraph_node": "receive_task",
+   "total_tokens": 0
+  },
+  {
+   "depth": 3,
+   "name": "prefetch",
+   "run_type": "chain",
+   "latency_s": 0.000372,
+   "status": "success",
+   "tags": [
+    "specialist:research",
+    "multi_agent"
+   ],
+   "agent": "research",
+   "attempt": 1,
+   "langgraph_node": "prefetch",
+   "total_tokens": 0
+  },
+  {
+   "depth": 3,
+   "name": "researcher",
+   "run_type": "chain",
+   "latency_s": 0.00106,
+   "status": "success",
+   "tags": [
+    "multi_agent",
+    "specialist:research"
+   ],
+   "agent": "research",
+   "attempt": 1,
+   "langgraph_node": "researcher",
+   "total_tokens": 0
+  },
+  {
+   "depth": 4,
+   "name": "tools_condition",
+   "run_type": "chain",
+   "latency_s": 0.000289,
+   "status": "success",
+   "tags": [
+    "multi_agent",
+    "specialist:research",
+    "seq:step:3"
+   ],
+   "agent": "research",
+   "attempt": 1,
+   "langgraph_node": "researcher",
+   "total_tokens": 0
+  },
+  {
+   "depth": 3,
+   "name": "tools",
+   "run_type": "chain",
+   "latency_s": 0.104548,
+   "status": "success",
+   "tags": [
+    "multi_agent",
+    "specialist:research"
+   ],
+   "agent": "research",
+   "attempt": 1,
+   "langgraph_node": "tools",
+   "total_tokens": 0
+  },
+  {
+   "depth": 4,
+   "name": "get_market_data",
+   "run_type": "tool",
+   "latency_s": 0.103224,
+   "status": "success",
+   "tags": [
+    "multi_agent",
+    "seq:step:1",
+    "specialist:research"
+   ],
+   "agent": "research",
+   "attempt": 1,
+   "langgraph_node": "tools",
+   "total_tokens": 0
+  },
+  {
+   "depth": 5,
+   "name": "get_market_data",
+   "run_type": "tool",
+   "latency_s": 0.102408,
+   "status": "success",
+   "tags": [],
+   "agent": null,
+   "attempt": null,
+   "langgraph_node": null,
+   "total_tokens": 0
+  },
+  {
+   "depth": 3,
+   "name": "researcher",
+   "run_type": "chain",
+   "latency_s": 0.000749,
+   "status": "success",
+   "tags": [
+    "multi_agent",
+    "specialist:research"
+   ],
+   "agent": "research",
+   "attempt": 1,
+   "langgraph_node": "researcher",
+   "total_tokens": 0
+  },
+  {
+   "depth": 4,
+   "name": "tools_condition",
+   "run_type": "chain",
+   "latency_s": 0.000198,
+   "status": "success",
+   "tags": [
+    "multi_agent",
+    "specialist:research",
+    "seq:step:3"
+   ],
+   "agent": "research",
+   "attempt": 1,
+   "langgraph_node": "researcher",
+   "total_tokens": 0
+  },
+  {
+   "depth": 3,
+   "name": "collect_evidence",
+   "run_type": "chain",
+   "latency_s": 0.000314,
+   "status": "success",
+   "tags": [
+    "multi_agent",
+    "specialist:research"
+   ],
+   "agent": "research",
+   "attempt": 1,
+   "langgraph_node": "collect_evidence",
+   "total_tokens": 0
+  },
+  {
+   "depth": 3,
+   "name": "compile_findings",
+   "run_type": "chain",
+   "latency_s": 0.001244,
+   "status": "success",
+   "tags": [
+    "specialist:research",
+    "multi_agent"
+   ],
+   "agent": "research",
+   "attempt": 1,
+   "langgraph_node": "compile_findings",
+   "total_tokens": 0
+  },
+  {
+   "depth": 1,
+   "name": "verification",
+   "run_type": "chain",
+   "latency_s": 5.751539,
+   "status": "success",
+   "tags": [
+    "multi_agent"
+   ],
+   "agent": null,
+   "attempt": null,
+   "langgraph_node": "verification",
+   "total_tokens": 277
+  },
+  {
+   "depth": 2,
+   "name": "verification_agent",
+   "run_type": "chain",
+   "latency_s": 5.750657,
+   "status": "success",
+   "tags": [
+    "multi_agent",
+    "seq:step:1",
+    "specialist:verification"
+   ],
+   "agent": "verification",
+   "attempt": 1,
+   "langgraph_node": "verification",
+   "total_tokens": 277
+  },
+  {
+   "depth": 3,
+   "name": "receive_findings",
+   "run_type": "chain",
+   "latency_s": 0.000406,
+   "status": "success",
+   "tags": [
+    "multi_agent",
+    "specialist:verification"
+   ],
+   "agent": "verification",
+   "attempt": 1,
+   "langgraph_node": "receive_findings",
+   "total_tokens": 0
+  },
+  {
+   "depth": 3,
+   "name": "check_claims",
+   "run_type": "chain",
+   "latency_s": 5.716634,
+   "status": "success",
+   "tags": [
+    "specialist:verification",
+    "multi_agent"
+   ],
+   "agent": "verification",
+   "attempt": 1,
+   "langgraph_node": "check_claims",
+   "total_tokens": 277
+  },
+  {
+   "depth": 4,
+   "name": "verification.verify",
+   "run_type": "chain",
+   "latency_s": 5.715921,
+   "status": "success",
+   "tags": [],
+   "agent": "verification",
+   "attempt": 1,
+   "langgraph_node": "check_claims",
+   "total_tokens": 277
+  },
+  {
+   "depth": 5,
+   "name": "verification.claims_nli",
+   "run_type": "chain",
+   "latency_s": 0.000931,
+   "status": "success",
+   "tags": [],
+   "agent": "verification",
+   "attempt": 1,
+   "langgraph_node": "check_claims",
+   "total_tokens": 0
+  },
+  {
+   "depth": 5,
+   "name": "verification.logic",
+   "run_type": "chain",
+   "latency_s": 5.714012,
+   "status": "success",
+   "tags": [],
+   "agent": "verification",
+   "attempt": 1,
+   "langgraph_node": "check_claims",
+   "total_tokens": 277
+  },
+  {
+   "depth": 6,
+   "name": "ChatOllama",
+   "run_type": "chain",
+   "latency_s": 5.711868,
+   "status": "success",
+   "tags": [
+    "multi_agent",
+    "seq:step:1",
+    "specialist:verification"
+   ],
+   "agent": "verification",
+   "attempt": 1,
+   "langgraph_node": "check_claims",
+   "total_tokens": 277
+  },
+  {
+   "depth": 7,
+   "name": "ChatOllama",
+   "run_type": "llm",
+   "latency_s": 5.710823,
+   "status": "success",
+   "tags": [
+    "multi_agent",
+    "specialist:verification"
+   ],
+   "agent": "verification",
+   "attempt": 1,
+   "langgraph_node": "check_claims",
+   "total_tokens": 277
+  },
+  {
+   "depth": 6,
+   "name": "JsonOutputParser",
+   "run_type": "parser",
+   "latency_s": 0.00055,
+   "status": "success",
+   "tags": [
+    "multi_agent",
+    "seq:step:1",
+    "specialist:verification"
+   ],
+   "agent": "verification",
+   "attempt": 1,
+   "langgraph_node": "check_claims",
+   "total_tokens": 0
+  },
+  {
+   "depth": 3,
+   "name": "assess_evidence",
+   "run_type": "chain",
+   "latency_s": 0.001229,
+   "status": "success",
+   "tags": [
+    "multi_agent",
+    "specialist:verification"
+   ],
+   "agent": "verification",
+   "attempt": 1,
+   "langgraph_node": "assess_evidence",
+   "total_tokens": 0
+  },
+  {
+   "depth": 3,
+   "name": "compose_report",
+   "run_type": "chain",
+   "latency_s": 0.000637,
+   "status": "success",
+   "tags": [
+    "multi_agent",
+    "specialist:verification"
+   ],
+   "agent": "verification",
+   "attempt": 1,
+   "langgraph_node": "compose_report",
+   "total_tokens": 0
+  },
+  {
+   "depth": 1,
+   "name": "review",
+   "run_type": "chain",
+   "latency_s": 0.001199,
+   "status": "success",
+   "tags": [
+    "multi_agent"
+   ],
+   "agent": null,
+   "attempt": null,
+   "langgraph_node": "review",
+   "total_tokens": 0
+  },
+  {
+   "depth": 2,
+   "name": "route_after_review",
+   "run_type": "chain",
+   "latency_s": 0.000325,
+   "status": "success",
+   "tags": [
+    "multi_agent",
+    "seq:step:3"
+   ],
+   "agent": null,
+   "attempt": null,
+   "langgraph_node": "review",
+   "total_tokens": 0
+  },
+  {
+   "depth": 1,
+   "name": "request_revision",
+   "run_type": "chain",
+   "latency_s": 0.000541,
+   "status": "success",
+   "tags": [
+    "multi_agent"
+   ],
+   "agent": null,
+   "attempt": null,
+   "langgraph_node": "request_revision",
+   "total_tokens": 0
+  },
+  {
+   "depth": 1,
+   "name": "research",
+   "run_type": "chain",
+   "latency_s": 17.478348,
+   "status": "success",
+   "tags": [
+    "multi_agent"
+   ],
+   "agent": null,
+   "attempt": null,
+   "langgraph_node": "research",
+   "total_tokens": 6088
+  },
+  {
+   "depth": 2,
+   "name": "research_agent",
+   "run_type": "chain",
+   "latency_s": 17.476965,
+   "status": "success",
+   "tags": [
+    "multi_agent",
+    "seq:step:1",
+    "specialist:research"
+   ],
+   "agent": "research",
+   "attempt": 2,
+   "langgraph_node": "research",
+   "total_tokens": 6088
+  },
+  {
+   "depth": 3,
+   "name": "receive_task",
+   "run_type": "chain",
+   "latency_s": 0.001199,
+   "status": "success",
+   "tags": [
+    "multi_agent",
+    "specialist:research"
+   ],
+   "agent": "research",
+   "attempt": 2,
+   "langgraph_node": "receive_task",
+   "total_tokens": 0
+  },
+  {
+   "depth": 4,
+   "name": "route_after_receive",
+   "run_type": "chain",
+   "latency_s": 0.000291,
+   "status": "success",
+   "tags": [
+    "multi_agent",
+    "specialist:research",
+    "seq:step:3"
+   ],
+   "agent": "research",
+   "attempt": 2,
+   "langgraph_node": "receive_task",
+   "total_tokens": 0
+  },
+  {
+   "depth": 3,
+   "name": "researcher",
+   "run_type": "chain",
+   "latency_s": 11.837987,
+   "status": "success",
+   "tags": [
+    "specialist:research",
+    "multi_agent"
+   ],
+   "agent": "research",
+   "attempt": 2,
+   "langgraph_node": "researcher",
+   "total_tokens": 2833
+  },
+  {
+   "depth": 4,
+   "name": "ChatOllama",
+   "run_type": "llm",
+   "latency_s": 11.836313,
+   "status": "success",
+   "tags": [
+    "multi_agent",
+    "seq:step:1",
+    "specialist:research"
+   ],
+   "agent": "research",
+   "attempt": 2,
+   "langgraph_node": "researcher",
+   "total_tokens": 2833
+  },
+  {
+   "depth": 4,
+   "name": "tools_condition",
+   "run_type": "chain",
+   "latency_s": 0.000377,
+   "status": "success",
+   "tags": [
+    "multi_agent",
+    "specialist:research",
+    "seq:step:3"
+   ],
+   "agent": "research",
+   "attempt": 2,
+   "langgraph_node": "researcher",
+   "total_tokens": 0
+  },
+  {
+   "depth": 3,
+   "name": "tools",
+   "run_type": "chain",
+   "latency_s": 0.11476,
+   "status": "success",
+   "tags": [
+    "multi_agent",
+    "specialist:research"
+   ],
+   "agent": "research",
+   "attempt": 2,
+   "langgraph_node": "tools",
+   "total_tokens": 0
+  },
+  {
+   "depth": 4,
+   "name": "get_market_data",
+   "run_type": "tool",
+   "latency_s": 0.113017,
+   "status": "success",
+   "tags": [
+    "multi_agent",
+    "seq:step:1",
+    "specialist:research"
+   ],
+   "agent": "research",
+   "attempt": 2,
+   "langgraph_node": "tools",
+   "total_tokens": 0
+  },
+  {
+   "depth": 5,
+   "name": "get_market_data",
+   "run_type": "tool",
+   "latency_s": 0.111872,
+   "status": "success",
+   "tags": [],
+   "agent": null,
+   "attempt": null,
+   "langgraph_node": null,
+   "total_tokens": 0
+  },
+  {
+   "depth": 3,
+   "name": "researcher",
+   "run_type": "chain",
+   "latency_s": 5.497869,
+   "status": "success",
+   "tags": [
+    "multi_agent",
+    "specialist:research"
+   ],
+   "agent": "research",
+   "attempt": 2,
+   "langgraph_node": "researcher",
+   "total_tokens": 3255
+  },
+  {
+   "depth": 4,
+   "name": "ChatOllama",
+   "run_type": "llm",
+   "latency_s": 5.495422,
+   "status": "success",
+   "tags": [
+    "multi_agent",
+    "seq:step:1",
+    "specialist:research"
+   ],
+   "agent": "research",
+   "attempt": 2,
+   "langgraph_node": "researcher",
+   "total_tokens": 3255
+  },
+  {
+   "depth": 4,
+   "name": "tools_condition",
+   "run_type": "chain",
+   "latency_s": 0.000354,
+   "status": "success",
+   "tags": [
+    "multi_agent",
+    "specialist:research",
+    "seq:step:3"
+   ],
+   "agent": "research",
+   "attempt": 2,
+   "langgraph_node": "researcher",
+   "total_tokens": 0
+  },
+  {
+   "depth": 3,
+   "name": "collect_evidence",
+   "run_type": "chain",
+   "latency_s": 0.000799,
+   "status": "success",
+   "tags": [
+    "multi_agent",
+    "specialist:research"
+   ],
+   "agent": "research",
+   "attempt": 2,
+   "langgraph_node": "collect_evidence",
+   "total_tokens": 0
+  },
+  {
+   "depth": 3,
+   "name": "compile_findings",
+   "run_type": "chain",
+   "latency_s": 0.002465,
+   "status": "success",
+   "tags": [
+    "multi_agent",
+    "specialist:research"
+   ],
+   "agent": "research",
+   "attempt": 2,
+   "langgraph_node": "compile_findings",
+   "total_tokens": 0
+  },
+  {
+   "depth": 1,
+   "name": "verification",
+   "run_type": "chain",
+   "latency_s": 1.332184,
+   "status": "success",
+   "tags": [
+    "multi_agent"
+   ],
+   "agent": null,
+   "attempt": null,
+   "langgraph_node": "verification",
+   "total_tokens": 251
+  },
+  {
+   "depth": 2,
+   "name": "verification_agent",
+   "run_type": "chain",
+   "latency_s": 1.331013,
+   "status": "success",
+   "tags": [
+    "multi_agent",
+    "seq:step:1",
+    "specialist:verification"
+   ],
+   "agent": "verification",
+   "attempt": 2,
+   "langgraph_node": "verification",
+   "total_tokens": 251
+  },
+  {
+   "depth": 3,
+   "name": "receive_findings",
+   "run_type": "chain",
+   "latency_s": 0.00042,
+   "status": "success",
+   "tags": [
+    "multi_agent",
+    "specialist:verification"
+   ],
+   "agent": "verification",
+   "attempt": 2,
+   "langgraph_node": "receive_findings",
+   "total_tokens": 0
+  },
+  {
+   "depth": 3,
+   "name": "check_claims",
+   "run_type": "chain",
+   "latency_s": 1.31151,
+   "status": "success",
+   "tags": [
+    "specialist:verification",
+    "multi_agent"
+   ],
+   "agent": "verification",
+   "attempt": 2,
+   "langgraph_node": "check_claims",
+   "total_tokens": 251
+  },
+  {
+   "depth": 4,
+   "name": "verification.verify",
+   "run_type": "chain",
+   "latency_s": 1.310745,
+   "status": "success",
+   "tags": [],
+   "agent": "verification",
+   "attempt": 2,
+   "langgraph_node": "check_claims",
+   "total_tokens": 251
+  },
+  {
+   "depth": 5,
+   "name": "verification.claims_nli",
+   "run_type": "chain",
+   "latency_s": 0.001368,
+   "status": "success",
+   "tags": [],
+   "agent": "verification",
+   "attempt": 2,
+   "langgraph_node": "check_claims",
+   "total_tokens": 0
+  },
+  {
+   "depth": 5,
+   "name": "verification.logic",
+   "run_type": "chain",
+   "latency_s": 1.30809,
+   "status": "success",
+   "tags": [],
+   "agent": "verification",
+   "attempt": 2,
+   "langgraph_node": "check_claims",
+   "total_tokens": 251
+  },
+  {
+   "depth": 6,
+   "name": "ChatOllama",
+   "run_type": "chain",
+   "latency_s": 1.3062,
+   "status": "success",
+   "tags": [
+    "multi_agent",
+    "seq:step:1",
+    "specialist:verification"
+   ],
+   "agent": "verification",
+   "attempt": 2,
+   "langgraph_node": "check_claims",
+   "total_tokens": 251
+  },
+  {
+   "depth": 7,
+   "name": "ChatOllama",
+   "run_type": "llm",
+   "latency_s": 1.305191,
+   "status": "success",
+   "tags": [
+    "multi_agent",
+    "specialist:verification"
+   ],
+   "agent": "verification",
+   "attempt": 2,
+   "langgraph_node": "check_claims",
+   "total_tokens": 251
+  },
+  {
+   "depth": 6,
+   "name": "JsonOutputParser",
+   "run_type": "parser",
+   "latency_s": 0.000464,
+   "status": "success",
+   "tags": [
+    "multi_agent",
+    "seq:step:1",
+    "specialist:verification"
+   ],
+   "agent": "verification",
+   "attempt": 2,
+   "langgraph_node": "check_claims",
+   "total_tokens": 0
+  },
+  {
+   "depth": 3,
+   "name": "assess_evidence",
+   "run_type": "chain",
+   "latency_s": 0.00119,
+   "status": "success",
+   "tags": [
+    "multi_agent",
+    "specialist:verification"
+   ],
+   "agent": "verification",
+   "attempt": 2,
+   "langgraph_node": "assess_evidence",
+   "total_tokens": 0
+  },
+  {
+   "depth": 3,
+   "name": "compose_report",
+   "run_type": "chain",
+   "latency_s": 0.000658,
+   "status": "success",
+   "tags": [
+    "multi_agent",
+    "specialist:verification"
+   ],
+   "agent": "verification",
+   "attempt": 2,
+   "langgraph_node": "compose_report",
+   "total_tokens": 0
+  },
+  {
+   "depth": 1,
+   "name": "review",
+   "run_type": "chain",
+   "latency_s": 0.001476,
+   "status": "success",
+   "tags": [
+    "multi_agent"
+   ],
+   "agent": null,
+   "attempt": null,
+   "langgraph_node": "review",
+   "total_tokens": 0
+  },
+  {
+   "depth": 2,
+   "name": "route_after_review",
+   "run_type": "chain",
+   "latency_s": 0.00032,
+   "status": "success",
+   "tags": [
+    "multi_agent",
+    "seq:step:3"
+   ],
+   "agent": null,
+   "attempt": null,
+   "langgraph_node": "review",
+   "total_tokens": 0
+  },
+  {
+   "depth": 1,
+   "name": "compose",
+   "run_type": "chain",
+   "latency_s": 0.000536,
+   "status": "success",
+   "tags": [
+    "multi_agent"
+   ],
+   "agent": null,
+   "attempt": null,
+   "langgraph_node": "compose",
+   "total_tokens": 0
+  },
+  {
+   "depth": 1,
+   "name": "finalize",
+   "run_type": "chain",
+   "latency_s": 0.000436,
+   "status": "success",
+   "tags": [
+    "multi_agent"
+   ],
+   "agent": null,
+   "attempt": null,
+   "langgraph_node": "finalize",
+   "total_tokens": 0
+  }
+ ]
+}

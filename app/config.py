@@ -261,9 +261,15 @@ class GraphSettings:
     # Reflexion: ciclos reflexão → revisão por turno. Pequeno e limitado (cada ciclo custa 2+ chamadas ao modelo
     # e uma verificação completa); valores fora de 0..REFLEXION_MAX_LIMIT são recusados.
     reflexion_max_reflections: int = 1
+    # Stage 2 (multiagente): revisões pedidas pelo supervisor à pesquisa por turno (0 ou 1; o enunciado limita a
+    # uma) e limites de idade da evidência para o agente de verificação.
+    multi_agent_max_revisions: int = 1
+    multi_agent_live_max_age_minutes: int = 60
+    multi_agent_snapshot_max_age_hours: int = 24
 
 
 REFLEXION_MAX_LIMIT = 3
+MULTI_AGENT_MAX_REVISIONS = 1
 
 
 def get_graph_settings() -> GraphSettings:
@@ -271,5 +277,15 @@ def get_graph_settings() -> GraphSettings:
     reflections = _env_int("GRAPH_REFLEXION_MAX_REFLECTIONS", defaults.reflexion_max_reflections)
     if not 0 <= reflections <= REFLEXION_MAX_LIMIT:
         raise ValueError(f"GRAPH_REFLEXION_MAX_REFLECTIONS deve estar entre 0 e {REFLEXION_MAX_LIMIT}")
-    return GraphSettings(checkpoint_db_path=os.getenv("GRAPH_CHECKPOINT_DB_PATH", defaults.checkpoint_db_path),
-                         reflexion_max_reflections=reflections)
+    revisions = _env_int("GRAPH_MULTI_AGENT_MAX_REVISIONS", defaults.multi_agent_max_revisions)
+    if not 0 <= revisions <= MULTI_AGENT_MAX_REVISIONS:
+        raise ValueError(f"GRAPH_MULTI_AGENT_MAX_REVISIONS deve estar entre 0 e {MULTI_AGENT_MAX_REVISIONS}")
+    return GraphSettings(
+        checkpoint_db_path=os.getenv("GRAPH_CHECKPOINT_DB_PATH", defaults.checkpoint_db_path),
+        reflexion_max_reflections=reflections,
+        multi_agent_max_revisions=revisions,
+        multi_agent_live_max_age_minutes=_env_int("GRAPH_MULTI_AGENT_LIVE_MAX_AGE_MINUTES",
+                                                  defaults.multi_agent_live_max_age_minutes),
+        multi_agent_snapshot_max_age_hours=_env_int("GRAPH_MULTI_AGENT_SNAPSHOT_MAX_AGE_HOURS",
+                                                    defaults.multi_agent_snapshot_max_age_hours),
+    )

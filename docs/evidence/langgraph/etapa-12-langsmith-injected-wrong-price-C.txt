@@ -1,0 +1,66 @@
+trace 01a224d3-0187-7607-9ff6-950b737af780 (crypto-intelligence-agent) — 2026-11-29T01:02:17.991751+00:00
+multi_agent_supervisor [chain] 24.73s
+  plan [chain] 0.00s
+    route_after_plan [chain] 0.00s
+  manage_history [chain] 0.00s
+  assign_research [chain] 0.00s
+  research [chain] 0.14s
+    research_agent [chain] 0.14s agent=research attempt=1
+      receive_task [chain] 0.00s agent=research attempt=1
+        route_after_receive [chain] 0.00s agent=research attempt=1
+      prefetch [chain] 0.00s agent=research attempt=1
+      researcher [chain] 0.00s agent=research attempt=1
+        tools_condition [chain] 0.00s agent=research attempt=1
+      tools [chain] 0.10s agent=research attempt=1
+        get_market_data [tool] 0.10s agent=research attempt=1
+          get_market_data [tool] 0.10s
+      researcher [chain] 0.00s agent=research attempt=1
+        tools_condition [chain] 0.00s agent=research attempt=1
+      collect_evidence [chain] 0.00s agent=research attempt=1
+      compile_findings [chain] 0.00s agent=research attempt=1
+  verification [chain] 5.75s
+    verification_agent [chain] 5.75s agent=verification attempt=1
+      receive_findings [chain] 0.00s agent=verification attempt=1
+      check_claims [chain] 5.72s agent=verification attempt=1
+        verification.verify [chain] 5.72s agent=verification attempt=1
+          verification.claims_nli [chain] 0.00s agent=verification attempt=1
+          verification.logic [chain] 5.71s agent=verification attempt=1
+            ChatOllama [chain] 5.71s agent=verification attempt=1
+              ChatOllama [llm] 5.71s agent=verification attempt=1
+            JsonOutputParser [parser] 0.00s agent=verification attempt=1
+      assess_evidence [chain] 0.00s agent=verification attempt=1
+      compose_report [chain] 0.00s agent=verification attempt=1
+  review [chain] 0.00s
+    route_after_review [chain] 0.00s
+  request_revision [chain] 0.00s
+  research [chain] 17.48s
+    research_agent [chain] 17.48s agent=research attempt=2
+      receive_task [chain] 0.00s agent=research attempt=2
+        route_after_receive [chain] 0.00s agent=research attempt=2
+      researcher [chain] 11.84s agent=research attempt=2
+        ChatOllama [llm] 11.84s agent=research attempt=2
+        tools_condition [chain] 0.00s agent=research attempt=2
+      tools [chain] 0.11s agent=research attempt=2
+        get_market_data [tool] 0.11s agent=research attempt=2
+          get_market_data [tool] 0.11s
+      researcher [chain] 5.50s agent=research attempt=2
+        ChatOllama [llm] 5.50s agent=research attempt=2
+        tools_condition [chain] 0.00s agent=research attempt=2
+      collect_evidence [chain] 0.00s agent=research attempt=2
+      compile_findings [chain] 0.00s agent=research attempt=2
+  verification [chain] 1.33s
+    verification_agent [chain] 1.33s agent=verification attempt=2
+      receive_findings [chain] 0.00s agent=verification attempt=2
+      check_claims [chain] 1.31s agent=verification attempt=2
+        verification.verify [chain] 1.31s agent=verification attempt=2
+          verification.claims_nli [chain] 0.00s agent=verification attempt=2
+          verification.logic [chain] 1.31s agent=verification attempt=2
+            ChatOllama [chain] 1.31s agent=verification attempt=2
+              ChatOllama [llm] 1.31s agent=verification attempt=2
+            JsonOutputParser [parser] 0.00s agent=verification attempt=2
+      assess_evidence [chain] 0.00s agent=verification attempt=2
+      compose_report [chain] 0.00s agent=verification attempt=2
+  review [chain] 0.00s
+    route_after_review [chain] 0.00s
+  compose [chain] 0.00s
+  finalize [chain] 0.00s

@@ -1,0 +1,30 @@
+{"q": "O que é Proof of Stake e qual ", "variant": "base", "rep": 0, "tool_calls": ["search_knowledge_base", "get_market_data"], "text": ""}
+{"q": "O que é Proof of Stake e qual ", "variant": "base", "rep": 1, "tool_calls": ["search_knowledge_base", "get_market_data"], "text": ""}
+{"q": "O que é Proof of Stake e qual ", "variant": "base+role", "rep": 0, "tool_calls": [], "text": "search_knowledge_base{question:<|\"|>O que é Proof of Stake?<|\"|>}\nget_market_dat"}
+{"q": "O que é Proof of Stake e qual ", "variant": "base+role", "rep": 1, "tool_calls": [], "text": "search_knowledge_base{question:<|\"|>O que é Proof of Stake?<|\"|>}\nget_market_dat"}
+{"q": "O que é Proof of Stake e qual ", "variant": "base+brief", "rep": 0, "tool_calls": ["search_knowledge_base", "get_market_data"], "text": ""}
+{"q": "O que é Proof of Stake e qual ", "variant": "base+brief", "rep": 1, "tool_calls": ["search_knowledge_base", "get_market_data"], "text": ""}
+{"q": "O que é Proof of Stake e qual ", "variant": "base+role+brief", "rep": 0, "tool_calls": [], "text": "search_knowledge_base{question:<|\"|>O que é Proof of Stake?<|\"|>}\nget_market_dat"}
+{"q": "O que é Proof of Stake e qual ", "variant": "base+role+brief", "rep": 1, "tool_calls": [], "text": "search_knowledge_base{question:<|\"|>O que é Proof of Stake?<|\"|>}\nget_market_dat"}
+{"q": "Explique os riscos do staking ", "variant": "base", "rep": 0, "tool_calls": ["search_knowledge_base", "get_market_data"], "text": ""}
+{"q": "Explique os riscos do staking ", "variant": "base", "rep": 1, "tool_calls": ["search_knowledge_base", "get_market_data"], "text": ""}
+{"q": "Explique os riscos do staking ", "variant": "base+role", "rep": 0, "tool_calls": [], "text": "search_knowledge_base{question:<|\"|>riscos do staking no Ethereum<|\"|>}\nget_mark"}
+{"q": "Explique os riscos do staking ", "variant": "base+role", "rep": 1, "tool_calls": [], "text": "search_knowledge_base{question:<|\"|>riscos do staking no Ethereum<|\"|>}\nget_mark"}
+{"q": "Explique os riscos do staking ", "variant": "base+brief", "rep": 0, "tool_calls": ["search_knowledge_base", "get_market_data"], "text": ""}
+{"q": "Explique os riscos do staking ", "variant": "base+brief", "rep": 1, "tool_calls": ["search_knowledge_base", "get_market_data"], "text": ""}
+{"q": "Explique os riscos do staking ", "variant": "base+role+brief", "rep": 0, "tool_calls": [], "text": "search_knowledge_base{question:<|\"|>riscos do staking no Ethereum<|\"|>}\nget_mark"}
+{"q": "Explique os riscos do staking ", "variant": "base+role+brief", "rep": 1, "tool_calls": [], "text": "search_knowledge_base{question:<|\"|>riscos do staking no Ethereum<|\"|>}\nget_mark"}
+{"q": "O que é Proof of Stake e qual ", "variant": "intro", "tool_calls": ["search_knowledge_base", "get_market_data"], "text": ""}
+{"q": "O que é Proof of Stake e qual ", "variant": "collect", "tool_calls": ["search_knowledge_base", "get_market_data"], "text": ""}
+{"q": "O que é Proof of Stake e qual ", "variant": "fmt", "tool_calls": [], "text": "search_knowledge_base{question:<|\"|>O que é Proof of Stake?<"}
+{"q": "O que é Proof of Stake e qual ", "variant": "gaps", "tool_calls": ["search_knowledge_base", "get_market_data"], "text": ""}
+{"q": "O que é Proof of Stake e qual ", "variant": "intro+collect", "tool_calls": ["search_knowledge_base", "get_market_data"], "text": ""}
+{"q": "O que é Proof of Stake e qual ", "variant": "final_only", "tool_calls": ["search_knowledge_base", "get_market_data"], "text": ""}
+{"q": "O que é Proof of Stake e qual ", "variant": "intro+final_only", "tool_calls": ["search_knowledge_base", "get_market_data"], "text": ""}
+{"q": "Explique os riscos do staking ", "variant": "intro", "tool_calls": ["search_knowledge_base", "get_market_data"], "text": ""}
+{"q": "Explique os riscos do staking ", "variant": "collect", "tool_calls": ["search_knowledge_base", "get_market_data"], "text": ""}
+{"q": "Explique os riscos do staking ", "variant": "fmt", "tool_calls": [], "text": "search_knowledge_base{question:<|\"|>riscos do staking no Eth"}
+{"q": "Explique os riscos do staking ", "variant": "gaps", "tool_calls": ["search_knowledge_base", "get_market_data"], "text": ""}
+{"q": "Explique os riscos do staking ", "variant": "intro+collect", "tool_calls": ["search_knowledge_base", "get_market_data"], "text": ""}
+{"q": "Explique os riscos do staking ", "variant": "final_only", "tool_calls": ["search_knowledge_base", "get_market_data"], "text": ""}
+{"q": "Explique os riscos do staking ", "variant": "intro+final_only", "tool_calls": ["search_knowledge_base", "get_market_data"], "text": ""}

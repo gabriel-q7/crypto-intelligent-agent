@@ -27,6 +27,12 @@ em `docs/evidence/langgraph/`.
 | 6 — Avaliação ReAct × Reflexion | — | Pendente |
 | 7 — Integração na aplicação | — | Pendente |
 | 8 — Documentação e relatório final | — | Pendente |
+| **Stage 2 — composição multiagente** (branch `feature/langgraph-multi-agent-supervisor`) | | |
+| 9 — Avaliação do ponto de partida e branch | [etapa-09-stage2-avaliacao-e-branch.md](etapa-09-stage2-avaliacao-e-branch.md) | Concluída em 2026-11-28 |
+| 10 — Agentes especialistas: pesquisa e verificação | [etapa-10-agentes-especialistas.md](etapa-10-agentes-especialistas.md) | Concluída em 2026-11-28 |
+| 11 — Supervisor, protocolo e estado compartilhado × privado | [etapa-11-supervisor-protocolo.md](etapa-11-supervisor-protocolo.md) | Concluída em 2026-11-28 |
+| 12 — Avaliação do impacto da coordenação (A/B/C) | [etapa-12-avaliacao-coordenacao.md](etapa-12-avaliacao-coordenacao.md) | Concluída em 2026-11-29 |
+| 13 — Documentação e relatório final do Stage 2 | [etapa-13-documentacao-relatorio.md](etapa-13-documentacao-relatorio.md) | Concluída em 2026-11-29 |
 
 ## Convenções
 
