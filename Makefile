@@ -19,7 +19,9 @@ export
         ingest health check-api docs market-ingest market-coverage \
         test test-network test-integration test-all \
         benchmark benchmark-compare clean-data ui ui-logs eval-upload eval eval-local report \
-        research-agent research-agent-logs agent-card stage3-demo
+        research-agent research-agent-logs agent-card stage3-demo \
+        platform-build platform-up platform-down platform-logs platform-dev platform-setup platform-smoke \
+        ingest-pg vector-compare
 
 ## ---------------------------------------------------------------- ambiente
 
@@ -65,7 +67,7 @@ pull-models: ## Baixa o modelo de chat e o de embeddings (OLLAMA_MODEL, EMBEDDIN
 
 ## ---------------------------------------------------------------- operação (API em execução)
 
-ingest: ## Cria/recria a coleção Chroma da base de conhecimento
+ingest: ## Cria/recria a coleção da base de conhecimento (backend de VECTOR_BACKEND) pela API
 	curl -sf -X POST $(API_URL)/knowledge/ingest | python3 -m json.tool
 
 health: ## Saúde da API (Ollama, modelos, coleção, sessões)
@@ -96,6 +98,42 @@ agent-card: ## Mostra o Agent Card publicado pelo Research Agent
 
 stage3-demo: ## Demonstração real do Stage 3 contra a API em execução (evidências em docs/evidence/langgraph/)
 	python3 scripts/stage3_demo.py --api $(API_URL) $(ARGS)
+
+## ---------------------------------------------------------------- Stage 4 (produção: Agent Server, pgvector)
+
+AGENT_SERVER_URL ?= http://agent-server:8000
+# Primeiro token de PLATFORM_API_TOKENS / REVIEWER_TOKENS ("nome:token,..."), salvo se passado explicitamente.
+comma := ,
+PLATFORM_USER_TOKEN ?= $(lastword $(subst :, ,$(firstword $(subst $(comma), ,$(PLATFORM_API_TOKENS)))))
+PLATFORM_REVIEWER_TOKEN ?= $(lastword $(subst :, ,$(firstword $(subst $(comma), ,$(REVIEWER_TOKENS)))))
+
+platform-build: ## Constrói a imagem do LangGraph Agent Server (Dockerfile.agent-server)
+	$(COMPOSE) --profile platform build agent-server
+
+platform-up: ## Sobe Agent Server + PostgreSQL + Redis (API em http://localhost:8123)
+	$(COMPOSE) --profile platform up -d --build agent-server
+
+platform-down: ## Para o Agent Server e o Redis (Postgres continua)
+	$(COMPOSE) --profile platform stop agent-server redis
+
+platform-logs: ## Logs do Agent Server
+	$(COMPOSE) --profile platform logs -f agent-server
+
+platform-dev: ## Agent Server em modo dev (memória, recarga automática) em http://localhost:2024
+	$(COMPOSE) run --rm --no-deps -p 2024:2024 -v "$$PWD":/app app langgraph dev --host 0.0.0.0 --port 2024 --no-browser
+
+platform-setup: ## Cria/confere os assistants (token de revisor/operador)
+	$(RUN) --no-deps -v "$$PWD":/app app python scripts/platform_setup.py --url $(AGENT_SERVER_URL) --token $(PLATFORM_REVIEWER_TOKEN)
+
+platform-smoke: ## Teste real: threads, runs, stream, interrupt/resume, double-texting, autorização
+	$(RUN) --no-deps -v "$$PWD":/app app python scripts/platform_smoke.py --url $(AGENT_SERVER_URL) \
+		--user-token $(PLATFORM_USER_TOKEN) --reviewer-token $(PLATFORM_REVIEWER_TOKEN) $(ARGS)
+
+ingest-pg: ## Recria a coleção da base de conhecimento no PostgreSQL/pgvector, sem a API
+	$(RUN) -v "$$PWD":/app app python scripts/ingest_knowledge.py --backend pgvector
+
+vector-compare: ## Compara Chroma × pgvector (top-k e distâncias) nas mesmas consultas
+	$(RUN) -v "$$PWD":/app app python scripts/vector_backend_compare.py
 
 ## ---------------------------------------------------------------- testes
 

@@ -1,0 +1,33 @@
+[00:58:32] [assistants] 4 assistants: supervisor-on-risk, supervisor-always-review, supervisor-no-verification, single-agent
+[00:58:32] [auth] sem token → 401
+[00:58:32] [thread] thread 01a248dc-13ca-767b-bba4-5f103481163b owner=user:cliente-a
+[00:58:32] [stream] updates: ['intake']
+[00:58:32] [stream] intermediate_result supervisor rota decidida [delegate]
+[00:58:32] [stream] updates: ['plan']
+[00:58:32] [stream] updates: ['manage_history']
+[00:58:32] [stream] updates: ['assign_research']
+[00:58:32] [stream] agent_status research pesquisa delegada (tentativa 1) [started]
+[00:58:32] [stream] progress research submitted [submitted]
+[00:58:34] [stream] progress research pré-consulta [working]
+[00:58:58] [stream] progress research ferramentas executadas [working]
+[00:59:15] [stream] progress research completed [completed]
+[00:59:15] [stream] intermediate_result research achados recebidos [completed]
+[00:59:15] [stream] updates: ['research']
+[00:59:15] [stream] agent_status verification verificação da tentativa 1 [started]
+[00:59:42] [stream] intermediate_result verification relatório de verificação [verified]
+[00:59:42] [stream] updates: ['verification']
+[00:59:42] [stream] intermediate_result supervisor decisão após verificação [accept]
+[00:59:42] [stream] updates: ['review']
+[00:59:42] [stream] intermediate_result supervisor resposta composta [complete]
+[00:59:42] [stream] updates: ['compose']
+[00:59:42] [stream] updates: ['__interrupt__']
+[00:59:42] [double_text] 2º run na thread ocupada → 409 Thread is already running a task. Wait for it to finish or choose a different multitask strategy.
+[00:59:42] [run] run terminou em 70.6 s
+[00:59:42] [interrupt] pausa 89230e83-1758-46db-9cff-df1b026795df:r0 status=complete next=['human_review']
+[00:59:42] [authz] cliente tentando decidir → 403
+[00:59:42] [isolation] outro cliente lendo a thread → 404
+[00:59:43] [resume] aprovado: status=complete revisor registrado=revisor-demo
+Proof of Stake (PoS) é um mecanismo de consenso onde validadores bloqueiam (fazem stake de) moedas como garantia para participar da validação da rede e receber recompensas em ETH. O comportamento malicioso pode resultar em perda parcial do stake (slashing). O Ethereum utiliza PoS desde 2022.
+
+O preço atual do ETH é de $1334.52 USD, conforme dados da CoinPaprika, atualizados em 06/12/2026 às 00:55:05Z.
+[00:59:43] [scope] recusa: status=refused → Não posso executar transações, movimentar fundos, acessar carteiras nem usar chaves privadas: este agente só consulta da

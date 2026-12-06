@@ -1,0 +1,12 @@
+{
+  "$schema": "https://langgra.ph/schema.json",
+  "python_version": "3.12",
+  "dependencies": ["."],
+  "graphs": {
+    "crypto_supervisor": "./app/platform/graphs.py:make_supervisor"
+  },
+  "auth": {
+    "path": "./app/platform/auth.py:auth"
+  },
+  "env": ".env"
+}

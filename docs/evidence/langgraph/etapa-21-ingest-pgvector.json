@@ -1,0 +1,22 @@
+{
+  "created_at": "2026-12-06T01:27:50+00:00",
+  "vector_store": "pgvector",
+  "collection": "crypto_knowledge",
+  "embedding_model": "nomic-embed-text",
+  "chunk_size": 800,
+  "chunk_overlap": 120,
+  "chunks": 34,
+  "files": {
+    "bitcoin.md": "4e26c485ae7088a3",
+    "blockchain-basics.md": "6d4c0af75fb438a0",
+    "comparacao-l1.md": "254127ef98d31fae",
+    "defi-metrics.md": "35e2e5d876fddc6c",
+    "ethereum-staking.md": "f0b3f061f4246cc8",
+    "market-metrics.md": "5ddbb75f89a765da",
+    "risks.md": "1ffae6a966176a2a",
+    "solana.md": "5f2c36c002802506",
+    "stablecoins.md": "8546a31fc3929183"
+  },
+  "elapsed_s": 7.98,
+  "database": "postgres (pgvector/pgvector:0.8.2-pg17)"
+}

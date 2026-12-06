@@ -1,0 +1,3 @@
+platform linux -- Python 3.12.16, pytest-9.1.1, pluggy-1.7.0 -- /usr/local/bin/python3.12
+tests/unit/test_stage4_vector_store.py::test_pgvector_ingest_search_and_idempotent_rebuild PASSED [100%]
+======================= 1 passed, 5 deselected in 17.39s =======================

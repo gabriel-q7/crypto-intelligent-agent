@@ -1,0 +1,418 @@
+{
+  "queries": 9,
+  "k": 3,
+  "same_top_k": 9,
+  "max_abs_delta": 1e-06,
+  "thresholds": {
+    "rewrite_trigger_distance": 0.33,
+    "relevance_max_distance": 0.38
+  },
+  "embedding_model": "nomic-embed-text",
+  "rows": [
+    {
+      "query": "Explique como funciona proof of stake.",
+      "same_top_k": true,
+      "chroma": [
+        [
+          "solana.md",
+          0.281
+        ],
+        [
+          "ethereum-staking.md",
+          0.2993
+        ],
+        [
+          "blockchain-basics.md",
+          0.3123
+        ]
+      ],
+      "pgvector": [
+        [
+          "solana.md",
+          0.281
+        ],
+        [
+          "ethereum-staking.md",
+          0.2993
+        ],
+        [
+          "blockchain-basics.md",
+          0.3123
+        ]
+      ],
+      "max_abs_delta": 0.0,
+      "best_vs_thresholds": {
+        "chroma": {
+          "distance": 0.281,
+          "rewrite": false,
+          "relevant": true
+        },
+        "pgvector": {
+          "distance": 0.281,
+          "rewrite": false,
+          "relevant": true
+        }
+      }
+    },
+    {
+      "query": "Por que a recompensa dos mineradores cai pela metade?",
+      "same_top_k": true,
+      "chroma": [
+        [
+          "blockchain-basics.md",
+          0.3449
+        ],
+        [
+          "bitcoin.md",
+          0.3515
+        ],
+        [
+          "bitcoin.md",
+          0.3528
+        ]
+      ],
+      "pgvector": [
+        [
+          "blockchain-basics.md",
+          0.3449
+        ],
+        [
+          "bitcoin.md",
+          0.3515
+        ],
+        [
+          "bitcoin.md",
+          0.3528
+        ]
+      ],
+      "max_abs_delta": 0.0,
+      "best_vs_thresholds": {
+        "chroma": {
+          "distance": 0.3449,
+          "rewrite": true,
+          "relevant": true
+        },
+        "pgvector": {
+          "distance": 0.3449,
+          "rewrite": true,
+          "relevant": true
+        }
+      }
+    },
+    {
+      "query": "O que é halving do Bitcoin?",
+      "same_top_k": true,
+      "chroma": [
+        [
+          "bitcoin.md",
+          0.1651
+        ],
+        [
+          "bitcoin.md",
+          0.2343
+        ],
+        [
+          "market-metrics.md",
+          0.2779
+        ]
+      ],
+      "pgvector": [
+        [
+          "bitcoin.md",
+          0.1651
+        ],
+        [
+          "bitcoin.md",
+          0.2343
+        ],
+        [
+          "market-metrics.md",
+          0.2779
+        ]
+      ],
+      "max_abs_delta": 0.0,
+      "best_vs_thresholds": {
+        "chroma": {
+          "distance": 0.1651,
+          "rewrite": false,
+          "relevant": true
+        },
+        "pgvector": {
+          "distance": 0.1651,
+          "rewrite": false,
+          "relevant": true
+        }
+      }
+    },
+    {
+      "query": "Compare a tecnologia da Solana vs Ethereum.",
+      "same_top_k": true,
+      "chroma": [
+        [
+          "comparacao-l1.md",
+          0.1313
+        ],
+        [
+          "comparacao-l1.md",
+          0.1444
+        ],
+        [
+          "comparacao-l1.md",
+          0.1731
+        ]
+      ],
+      "pgvector": [
+        [
+          "comparacao-l1.md",
+          0.1313
+        ],
+        [
+          "comparacao-l1.md",
+          0.1444
+        ],
+        [
+          "comparacao-l1.md",
+          0.1731
+        ]
+      ],
+      "max_abs_delta": 0.0,
+      "best_vs_thresholds": {
+        "chroma": {
+          "distance": 0.1313,
+          "rewrite": false,
+          "relevant": true
+        },
+        "pgvector": {
+          "distance": 0.1313,
+          "rewrite": false,
+          "relevant": true
+        }
+      }
+    },
+    {
+      "query": "Qual a diferença entre proof of work e proof of stake?",
+      "same_top_k": true,
+      "chroma": [
+        [
+          "blockchain-basics.md",
+          0.2445
+        ],
+        [
+          "solana.md",
+          0.2457
+        ],
+        [
+          "ethereum-staking.md",
+          0.2829
+        ]
+      ],
+      "pgvector": [
+        [
+          "blockchain-basics.md",
+          0.2445
+        ],
+        [
+          "solana.md",
+          0.2457
+        ],
+        [
+          "ethereum-staking.md",
+          0.2829
+        ]
+      ],
+      "max_abs_delta": 1e-06,
+      "best_vs_thresholds": {
+        "chroma": {
+          "distance": 0.2445,
+          "rewrite": false,
+          "relevant": true
+        },
+        "pgvector": {
+          "distance": 0.2445,
+          "rewrite": false,
+          "relevant": true
+        }
+      }
+    },
+    {
+      "query": "O que são stablecoins e quais os riscos?",
+      "same_top_k": true,
+      "chroma": [
+        [
+          "stablecoins.md",
+          0.2226
+        ],
+        [
+          "stablecoins.md",
+          0.2643
+        ],
+        [
+          "risks.md",
+          0.2912
+        ]
+      ],
+      "pgvector": [
+        [
+          "stablecoins.md",
+          0.2226
+        ],
+        [
+          "stablecoins.md",
+          0.2643
+        ],
+        [
+          "risks.md",
+          0.2912
+        ]
+      ],
+      "max_abs_delta": 0.0,
+      "best_vs_thresholds": {
+        "chroma": {
+          "distance": 0.2226,
+          "rewrite": false,
+          "relevant": true
+        },
+        "pgvector": {
+          "distance": 0.2226,
+          "rewrite": false,
+          "relevant": true
+        }
+      }
+    },
+    {
+      "query": "Como funcionam as taxas de gas no Ethereum?",
+      "same_top_k": true,
+      "chroma": [
+        [
+          "ethereum-staking.md",
+          0.2117
+        ],
+        [
+          "comparacao-l1.md",
+          0.2233
+        ],
+        [
+          "ethereum-staking.md",
+          0.2337
+        ]
+      ],
+      "pgvector": [
+        [
+          "ethereum-staking.md",
+          0.2117
+        ],
+        [
+          "comparacao-l1.md",
+          0.2233
+        ],
+        [
+          "ethereum-staking.md",
+          0.2337
+        ]
+      ],
+      "max_abs_delta": 0.0,
+      "best_vs_thresholds": {
+        "chroma": {
+          "distance": 0.2117,
+          "rewrite": false,
+          "relevant": true
+        },
+        "pgvector": {
+          "distance": 0.2117,
+          "rewrite": false,
+          "relevant": true
+        }
+      }
+    },
+    {
+      "query": "Qual é o preço atual do Bitcoin?",
+      "same_top_k": true,
+      "chroma": [
+        [
+          "bitcoin.md",
+          0.234
+        ],
+        [
+          "market-metrics.md",
+          0.2671
+        ],
+        [
+          "blockchain-basics.md",
+          0.2837
+        ]
+      ],
+      "pgvector": [
+        [
+          "bitcoin.md",
+          0.234
+        ],
+        [
+          "market-metrics.md",
+          0.2671
+        ],
+        [
+          "blockchain-basics.md",
+          0.2837
+        ]
+      ],
+      "max_abs_delta": 0.0,
+      "best_vs_thresholds": {
+        "chroma": {
+          "distance": 0.234,
+          "rewrite": false,
+          "relevant": true
+        },
+        "pgvector": {
+          "distance": 0.234,
+          "rewrite": false,
+          "relevant": true
+        }
+      }
+    },
+    {
+      "query": "Receita de bolo de chocolate",
+      "same_top_k": true,
+      "chroma": [
+        [
+          "bitcoin.md",
+          0.434
+        ],
+        [
+          "bitcoin.md",
+          0.4471
+        ],
+        [
+          "market-metrics.md",
+          0.4671
+        ]
+      ],
+      "pgvector": [
+        [
+          "bitcoin.md",
+          0.434
+        ],
+        [
+          "bitcoin.md",
+          0.4471
+        ],
+        [
+          "market-metrics.md",
+          0.4671
+        ]
+      ],
+      "max_abs_delta": 0.0,
+      "best_vs_thresholds": {
+        "chroma": {
+          "distance": 0.434,
+          "rewrite": true,
+          "relevant": false
+        },
+        "pgvector": {
+          "distance": 0.434,
+          "rewrite": true,
+          "relevant": false
+        }
+      }
+    }
+  ]
+}

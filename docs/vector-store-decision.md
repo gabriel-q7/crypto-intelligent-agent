@@ -119,10 +119,54 @@ Achado da validação: dois trechos do mesmo arquivo geravam achados duplicados 
 
 A mudança é contida em `app/knowledge/store.py`, `requirements.txt`, nas variáveis de ambiente e no `compose.yaml`. Para voltar ao FAISS, restaure esses arquivos do commit `4d334e1` e reingira o corpus (`POST /knowledge/ingest`). Os testes de `tests/unit/test_memory_knowledge_trace.py` usam a interface pública e só exigem ajustar o nome do campo de diretório.
 
+## 10. Projeto 2, Stage 4: PostgreSQL + pgvector como vector store de produção (2026-12-05)
+
+As seções 1–9 continuam valendo para o Chroma, que segue como backend embutido (`VECTOR_BACKEND=chroma`, testes e
+uso fora do Compose). No Stage 4 a base de conhecimento ganhou um backend de produção.
+
+### Decisão
+
+O vector store de produção é **PostgreSQL 17 puro com a extensão pgvector**: imagem oficial
+`pgvector/pgvector:0.8.2-pg17`, serviço `postgres` do Compose. O acesso usa `langchain_postgres.PGVector` com
+distância de cosseno (`app/knowledge/pgvector_store.py`). O mesmo servidor também guarda o runtime do LangGraph Agent
+Server. São dois bancos: `knowledge` (vector store) e `langgraph` (threads, runs, checkpoints).
+
+O enunciado sugeria **Supabase + PGVector**, e a primeira implementação usou a imagem `supabase/postgres`. O usuário
+decidiu trocar por Postgres puro, pelos motivos abaixo.
+
+| Ponto | Supabase | PostgreSQL puro (escolhido) |
+|---|---|---|
+| O que o projeto usa | só o Postgres e a extensão pgvector | o mesmo |
+| Recursos extras | Auth, Storage, Realtime, PostgREST, Studio e Edge Functions, todos sem uso aqui. O projeto já tem autenticação própria (tokens de revisor e de cliente) e não expõe o banco por HTTP | nenhum |
+| Inicialização | os scripts de init rodam como `supabase_admin`. Os bancos ficavam sem permissão para o papel `postgres` (o Agent Server falhou com `permission denied for schema public`), o que exigiu `OWNER postgres` e `ALTER SCHEMA` | `CREATE DATABASE` e `CREATE EXTENSION vector`, sem ajuste de papéis |
+| Imagem e operação | papéis e extensões da plataforma que o projeto não usa | Postgres oficial e uma extensão, mais simples de explicar, atualizar e reproduzir |
+
+**Portabilidade.** Um projeto Supabase (ou RDS, Cloud SQL, Neon, etc.) também é um Postgres com pgvector. Migrar
+significa trocar `PGVECTOR_DSN` e `DATABASE_URI`. O código (`langchain_postgres.PGVector`), o esquema das tabelas e
+a ingestão não mudam.
+
+**O que fica de fora.** Os recursos gerenciados de uma plataforma: backups, painel e pooler de conexões. Num ambiente
+local eles não existiriam de qualquer forma. Em produção real, essa é a hora de escolher o provedor gerenciado.
+
+### Validação com o Postgres puro (2026-12-06 UTC)
+
+| Verificação | Resultado |
+|---|---|
+| Init | bancos `knowledge` e `langgraph` criados; `vector` 0.8.2 |
+| Ingestão (`scripts/ingest_knowledge.py --backend pgvector`) | 34 trechos de 9 arquivos em 8,0 s ([evidência](evidence/langgraph/etapa-21-ingest-pgvector.json)) |
+| Chroma × pgvector, 9 consultas, k=3 | mesmo top-k nas 9; maior diferença de distância 1e-6 ([evidência](evidence/langgraph/etapa-21-vector-backend-compare.json)). Os limiares 0,33/0,38 do Retrieval Agent não mudaram |
+| Teste de integração (ingestão, busca, reindexação idempotente) | passed ([log](evidence/langgraph/etapa-21-pgvector-integration-test.log)) |
+| Agent Server com `DATABASE_URI` no Postgres puro | smoke completo aprovado: 401, 409 de double-texting, interrupt, 403, 404, revisor do token, recusa de escopo ([log](evidence/langgraph/etapa-20-agent-server-smoke.log)) |
+
+Achado na implementação: no PGVector o `id` do trecho é chave primária da tabela inteira, valendo para todas as
+coleções. Por isso os IDs passaram a levar a coleção como prefixo (`scoped_ids`); detalhes no diário da Etapa 21.
+
+**Como reverter para o Chroma:** `VECTOR_BACKEND=chroma` e `POST /knowledge/ingest`.
+
 ## Referências
 
-- Implementação: [app/knowledge/store.py](../app/knowledge/store.py)
+- Implementação: [app/knowledge/store.py](../app/knowledge/store.py), [app/knowledge/pgvector_store.py](../app/knowledge/pgvector_store.py) (Stage 4)
 - Arquitetura: [docs/architecture.md](architecture.md), seção 6
 - Evidências: [docs/stage-2-evidence.md](stage-2-evidence.md), seção 9
-- Diário: [Report/projeto-1-langchain/fase-02-agente-ferramentas.md](../Report/projeto-1-langchain/fase-02-agente-ferramentas.md), seção 5.8
+- Diário: [Report/projeto-1-langchain/fase-02-agente-ferramentas.md](../Report/projeto-1-langchain/fase-02-agente-ferramentas.md), seção 5.8; Stage 4: [Report/projeto-2-langgraph/etapa-21-postgres-pgvector.md](../Report/projeto-2-langgraph/etapa-21-postgres-pgvector.md)
 - Aviso de descontinuação: https://github.com/langchain-ai/langchain-community/issues/674

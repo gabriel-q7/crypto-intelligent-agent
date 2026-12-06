@@ -1,0 +1,28 @@
+# Projeto 2, Stage 4: LangGraph Agent Server (assistants, threads, runs) com runtime Postgres + Redis.
+# Base oficial na mesma versão da API fixada em requirements.txt (langgraph-api==0.19.3). Equivale ao que
+# `langgraph build` gera a partir de langgraph.json, com duas diferenças: instala requirements.txt (o
+# pyproject.toml do projeto não declara dependências, então o `pip install -e .` gerado não as instalaria), usa
+# PYTHONPATH em vez de instalar o projeto e copia só o código, sem data/ nem .env (montados/injetados em execução).
+FROM langchain/langgraph-api:0.19.3-py3.12
+
+COPY requirements.txt /deps/app/requirements.txt
+# langgraph-api/cli já vêm da imagem base; o restante segue as restrições da base para não quebrar o servidor.
+RUN grep -vE "^(langgraph-api|langgraph-cli)" /deps/app/requirements.txt > /tmp/requirements-agent-server.txt \
+    && PYTHONDONTWRITEBYTECODE=1 uv pip install --system --no-cache-dir -c /api/constraints.txt \
+       -r /tmp/requirements-agent-server.txt
+
+COPY pyproject.toml langgraph.json /deps/app/
+COPY app /deps/app/app
+COPY knowledge /deps/app/knowledge
+# O código é importado como pacote `app` a partir de /deps/app (sem instalação: layout plano com app/ e knowledge/).
+ENV PYTHONPATH=/deps/app
+
+ENV LANGGRAPH_AUTH='{"path": "/deps/app/app/platform/auth.py:auth"}'
+ENV LANGSERVE_GRAPHS='{"crypto_supervisor": "/deps/app/app/platform/graphs.py:make_supervisor"}'
+
+# Garante que as dependências do projeto não sobrescreveram o servidor (passo copiado do Dockerfile gerado).
+RUN mkdir -p /api/langgraph_api /api/langgraph_runtime /api/langgraph_license \
+    && touch /api/langgraph_api/__init__.py /api/langgraph_runtime/__init__.py /api/langgraph_license/__init__.py \
+    && PYTHONDONTWRITEBYTECODE=1 uv pip install --system --no-cache-dir --no-deps -e /api
+
+WORKDIR /deps/app

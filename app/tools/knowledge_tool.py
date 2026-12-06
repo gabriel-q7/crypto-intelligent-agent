@@ -7,7 +7,7 @@ from langchain_core.tools import Tool
 from langchain_core.vectorstores import VectorStore
 
 from app.config import get_knowledge_settings
-from app.knowledge.store import KnowledgeIndexError, load_index, search
+from app.knowledge.store import KnowledgeIndexError, load_index, provider_label, search
 
 TOOL_NAME = "search_knowledge_base"
 
@@ -33,7 +33,7 @@ def build_knowledge_tool(
                 "ok": True,
                 "tool": TOOL_NAME,
                 "data": [{"source": h.source, "title": h.title, "content": h.content} for h in hits],
-                "source": {"provider": "base de conhecimento local (Chroma)"},
+                "source": {"provider": provider_label()},
             },
             ensure_ascii=False,
         )

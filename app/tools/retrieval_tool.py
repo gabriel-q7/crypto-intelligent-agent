@@ -9,12 +9,11 @@ fica em ``retrieval``.
 
 from langchain_core.tools import Tool
 
-from app.knowledge.store import KnowledgeIndexError
+from app.knowledge.store import KnowledgeIndexError, provider_label
 from app.retrieval.agent import RetrievalAgent
 from app.tools.market_tools import error_observation, to_json
 
 TOOL_NAME = "search_knowledge_base"
-PROVIDER = "base de conhecimento local (Chroma)"
 
 
 def build_retrieval_tool(agent: RetrievalAgent) -> Tool:
@@ -48,7 +47,7 @@ def build_retrieval_tool(agent: RetrievalAgent) -> Tool:
                 for d in result.documents
             ],
             "retrieval": retrieval,
-            "source": {"provider": PROVIDER, "endpoint": "crypto_knowledge"},
+            "source": {"provider": provider_label(), "endpoint": "crypto_knowledge"},
         })
 
     return Tool(

@@ -11,7 +11,6 @@
 7. grava a resposta (uma vez), a análise (se houve dado de mercado) e agenda a manutenção da Fase 3.
 """
 
-import hashlib
 import logging
 import re
 import time
@@ -27,6 +26,7 @@ from app.integrated.agent import AgentRun, prefetch_messages, run_agent, traject
 from app.integrated.history import SessionHistoryAdapter
 from app.integrated.schemas import AgentReply, ToolStep
 from app.intent.classifier import ASSET_NAMES, find_assets
+from app.observability.tracing import session_tag
 from app.persistence.sqlite_store import ConversationStore
 from app.schemas.report import CryptoReport, ReportStatus
 from app.tools.coinpaprika import HISTORY_MAX_DAYS
@@ -205,11 +205,6 @@ def reply_status(steps: Sequence[ToolStep], verification: VerificationResult) ->
     if any(not s.ok for s in steps) or verification.status != "verified":
         return "partial"
     return "complete"
-
-
-def session_tag(session_id: str) -> str:
-    """Identificador para os traces sem expor o id real da sessão."""
-    return hashlib.sha256(session_id.encode()).hexdigest()[:12]
 
 
 class IntegratedAgentService:

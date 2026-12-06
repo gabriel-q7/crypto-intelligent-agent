@@ -34,3 +34,12 @@ pytest==9.1.1
 # baseada em protobuf). http-server traz o servidor Starlette/SSE. Ver docs/projeto-2-langgraph/a2a-interoperability.md
 a2a-sdk[http-server]==1.4.0
 sse-starlette==3.7.1
+# Projeto 2, Stage 4: observabilidade (langsmith fixado; antes vinha transitivo), vector store de produção em
+# Postgres/pgvector (Supabase local) e LangGraph Agent Server (assistants/threads/runs). Ver
+# docs/projeto-2-langgraph/deployment-agent-server.md e pgvector-supabase.md.
+langsmith==0.16.7
+langchain-postgres==0.0.19
+psycopg[binary,pool]==3.3.9
+langgraph-sdk==0.4.14
+langgraph-api==0.19.3
+langgraph-cli[inmem]==0.4.45

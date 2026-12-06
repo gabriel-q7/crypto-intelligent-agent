@@ -175,37 +175,16 @@ class ResearchAgentExecutor(AgentExecutor):
 
 def build_default_runner() -> ResearchFn:
     """Dependências reais do Research Agent (mesmas do ``AppContainer``, sem conversa nem Mem0)."""
-    from app.agents.factory import KnowledgeSearcher, build_agent_tools
-    from app.config import (
-        get_agent_settings,
-        get_knowledge_settings,
-        get_market_data_settings,
-        get_retrieval_settings,
-        get_settings,
-    )
     from app.governance.policy import filter_tools, make_tool_guard
     from app.graph.multi_agent.research import build_research_graph, run_research
+    from app.graph.multi_agent.wiring import build_runtime_parts
     from app.graph.nodes import timed_tool_call
-    from app.integrated.tools import structured_tools
-    from app.market_data.store import MarketDataStore
-    from app.market_data.text_to_query import TextToQueryService
-    from app.retrieval.agent import RetrievalAgent
-    from app.retrieval.rewriter import QueryRewriter
-    from app.services.llm import build_llm
-    from app.tools.coinpaprika import CoinPaprikaClient
 
-    settings, governance = get_settings(), get_governance_settings()
-    json_llm, tool_llm = build_llm(settings), build_llm(settings, json_mode=False)
-    knowledge = KnowledgeSearcher(get_knowledge_settings())
-    market = get_market_data_settings()
-    text_to_query = TextToQueryService(json_llm, MarketDataStore(project_path(market.db_path)), market)
-    retrieval = RetrievalAgent(knowledge.index, QueryRewriter(json_llm), get_retrieval_settings())
-    tools = filter_tools(AGENT, structured_tools(build_agent_tools(CoinPaprikaClient(), knowledge, retrieval,
-                                                                   text_to_query, profile=True)))
-    audit = AuditLog(project_path(governance.audit_db_path))
-    guard = make_tool_guard(AGENT, governance, RuntimeMonitor(audit, agent=AGENT), inner=timed_tool_call)
-    graph = build_research_graph(tool_llm, tools, tool_wrapper=guard)
-    max_iterations = get_agent_settings().max_iterations
+    parts = build_runtime_parts(with_verifier=False)
+    tools = filter_tools(AGENT, parts.tools)
+    guard = make_tool_guard(AGENT, parts.governance, RuntimeMonitor(parts.audit, agent=AGENT), inner=timed_tool_call)
+    graph = build_research_graph(parts.tool_llm, tools, tool_wrapper=guard)
+    max_iterations = parts.max_iterations
 
     def runner(task: ResearchTask, on_step: Callable[[str], None]) -> ResearchResult:
         return run_research(graph, task, max_iterations, on_step=on_step)

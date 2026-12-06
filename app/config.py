@@ -121,10 +121,23 @@ class KnowledgeSettings:
     chunk_size: int = 800
     chunk_overlap: int = 120
     top_k: int = 3
+    # Stage 4: "chroma" (embutido, data/chroma) ou "pgvector" (PostgreSQL; vector store de produção).
+    vector_backend: str = "chroma"
+    # DSN SQLAlchemy/psycopg do banco com pgvector, ex.: postgresql+psycopg://postgres:senha@postgres:5432/knowledge
+    pgvector_dsn: str = ""
+
+
+VECTOR_BACKENDS = ("chroma", "pgvector")
 
 
 def get_knowledge_settings() -> KnowledgeSettings:
     defaults = KnowledgeSettings()
+    backend = os.getenv("VECTOR_BACKEND") or defaults.vector_backend
+    if backend not in VECTOR_BACKENDS:
+        raise ValueError(f"VECTOR_BACKEND deve ser um de {VECTOR_BACKENDS}")
+    dsn = os.getenv("PGVECTOR_DSN", defaults.pgvector_dsn)
+    if backend == "pgvector" and not dsn:
+        raise ValueError("VECTOR_BACKEND=pgvector exige PGVECTOR_DSN")
     return KnowledgeSettings(
         embedding_model=os.getenv("EMBEDDING_MODEL") or defaults.embedding_model,
         corpus_dir=os.getenv("KNOWLEDGE_CORPUS_DIR") or defaults.corpus_dir,
@@ -133,6 +146,8 @@ def get_knowledge_settings() -> KnowledgeSettings:
         chunk_size=_env_int("KNOWLEDGE_CHUNK_SIZE", defaults.chunk_size),
         chunk_overlap=_env_int("KNOWLEDGE_CHUNK_OVERLAP", defaults.chunk_overlap),
         top_k=_env_int("KNOWLEDGE_TOP_K", defaults.top_k),
+        vector_backend=backend,
+        pgvector_dsn=dsn,
     )
 
 
@@ -310,6 +325,9 @@ class GovernanceSettings:
     hitl_mode: str = "on_risk"
     # Revisores autorizados: "revisor:token,outro:token2". Vazio = nenhum revisor (decisões recusadas).
     reviewer_tokens: str = ""
+    # Stage 4 (Agent Server): clientes autorizados a perguntar, "usuario:token,outro:token2". Revisores também
+    # perguntam. Vazio = só revisores acessam (falha fechada).
+    platform_api_tokens: str = ""
     # Limites de execução: turno inteiro (relógio), cada ferramenta, chamadas de ferramenta por tarefa e tamanho
     # de uma observação.
     run_timeout_s: float = 900.0
@@ -322,8 +340,16 @@ class GovernanceSettings:
 
     def reviewers(self) -> dict[str, str]:
         """token → identidade do revisor."""
-        pairs = (item.split(":", 1) for item in self.reviewer_tokens.split(",") if ":" in item)
-        return {token.strip(): reviewer.strip() for reviewer, token in pairs if reviewer.strip() and token.strip()}
+        return _token_map(self.reviewer_tokens)
+
+    def api_users(self) -> dict[str, str]:
+        """token → identidade do cliente do Agent Server."""
+        return _token_map(self.platform_api_tokens)
+
+
+def _token_map(raw: str) -> dict[str, str]:
+    pairs = (item.split(":", 1) for item in raw.split(",") if ":" in item)
+    return {token.strip(): who.strip() for who, token in pairs if who.strip() and token.strip()}
 
 
 def get_governance_settings() -> GovernanceSettings:
@@ -342,6 +368,7 @@ def get_governance_settings() -> GovernanceSettings:
         a2a_max_concurrent_tasks=_env_int("A2A_MAX_CONCURRENT_TASKS", defaults.a2a_max_concurrent_tasks),
         hitl_mode=mode,
         reviewer_tokens=os.getenv("REVIEWER_TOKENS", defaults.reviewer_tokens),
+        platform_api_tokens=os.getenv("PLATFORM_API_TOKENS", defaults.platform_api_tokens),
         run_timeout_s=_env_float("RUN_TIMEOUT_S", defaults.run_timeout_s),
         tool_timeout_s=_env_float("TOOL_TIMEOUT_S", defaults.tool_timeout_s),
         max_tool_calls_per_task=_env_int("MAX_TOOL_CALLS_PER_TASK", defaults.max_tool_calls_per_task),
@@ -354,3 +381,24 @@ def get_governance_settings() -> GovernanceSettings:
     if settings.max_tool_calls_per_task < 1 or settings.a2a_max_concurrent_tasks < 1:
         raise ValueError("limites de execução devem ser >= 1")
     return settings
+
+
+DEPLOYMENT_ENVIRONMENTS = ("dev", "test", "staging", "production")
+
+
+@dataclass(frozen=True)
+class ObservabilitySettings:
+    # Stage 4: ambiente nos metadados dos traces (filtro no LangSmith). O projeto e a chave são do próprio SDK
+    # (LANGSMITH_PROJECT, LANGSMITH_API_KEY, LANGSMITH_TRACING).
+    environment: str = "dev"
+    # Decisões da revisão humana viram feedback "human_review" no run do turno (só com tracing ligado).
+    review_feedback: bool = True
+
+
+def get_observability_settings() -> ObservabilitySettings:
+    defaults = ObservabilitySettings()
+    environment = os.getenv("DEPLOYMENT_ENVIRONMENT") or defaults.environment
+    if environment not in DEPLOYMENT_ENVIRONMENTS:
+        raise ValueError(f"DEPLOYMENT_ENVIRONMENT deve ser um de {DEPLOYMENT_ENVIRONMENTS}")
+    feedback = os.getenv("LANGSMITH_REVIEW_FEEDBACK", "true").strip().lower() not in ("0", "false", "no", "off")
+    return ObservabilitySettings(environment=environment, review_feedback=feedback)

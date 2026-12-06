@@ -51,6 +51,9 @@ services:
       REVIEWER_TOKENS: ${REVIEWER_TOKENS:-}
       HITL_MODE: ${HITL_MODE:-on_risk}
       OTEL_INSTRUMENTATION_A2A_SDK_ENABLED: "false"
+      # Stage 4: vector store de produção (PostgreSQL + pgvector). VECTOR_BACKEND=chroma volta ao embutido.
+      VECTOR_BACKEND: ${VECTOR_BACKEND:-pgvector}
+      PGVECTOR_DSN: postgresql+psycopg://postgres:${POSTGRES_PASSWORD:-troque-esta-senha}@postgres:5432/knowledge
     volumes:
       # Resultados de benchmark persistidos no host.
       - ./benchmarks/results:/app/benchmarks/results
@@ -70,6 +73,8 @@ services:
       # Sem o research-agent a API sobe; a delegação falha de forma tipada e vai para revisão humana.
       research-agent:
         condition: service_started
+      postgres:
+        condition: service_healthy
 
   # Stage 3: Research Agent como agente A2A em processo próprio (mesma imagem, ferramentas só de leitura).
   # Agent Card: http://localhost:8001/.well-known/agent-card.json
@@ -89,6 +94,9 @@ services:
       MEM0_TELEMETRY: "False"
       RESEARCH_A2A_PUBLIC_URL: http://research-agent:8001/
       OTEL_INSTRUMENTATION_A2A_SDK_ENABLED: "false"
+      # Stage 4: vector store de produção (PostgreSQL + pgvector). VECTOR_BACKEND=chroma volta ao embutido.
+      VECTOR_BACKEND: ${VECTOR_BACKEND:-pgvector}
+      PGVECTOR_DSN: postgresql+psycopg://postgres:${POSTGRES_PASSWORD:-troque-esta-senha}@postgres:5432/knowledge
     volumes:
       # Snapshots (SQLite somente leitura), coleção Chroma e trilha de auditoria compartilhada.
       - ./data:/app/data
@@ -103,6 +111,8 @@ services:
     depends_on:
       ollama-pull:
         condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
 
   # Fase 5: interface Streamlit. Só consome a API (BACKEND_URL); nenhuma lógica de agente.
   ui:
@@ -119,5 +129,84 @@ services:
       app:
         condition: service_healthy
 
+  # Stage 4: PostgreSQL 17 puro com a extensão pgvector (imagem oficial do pgvector, sem a plataforma Supabase).
+  # Banco "knowledge" = vector store de produção da base de conhecimento; banco "langgraph" = runtime do Agent
+  # Server. Outro Postgres com pgvector (gerenciado, Supabase, RDS...) = trocar as DSNs.
+  postgres:
+    image: pgvector/pgvector:0.8.2-pg17
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-troque-esta-senha}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./deploy/postgres/init-crypto.sql:/docker-entrypoint-initdb.d/zz-crypto.sql:ro
+    ports:
+      - "${POSTGRES_HOST_PORT:-5433}:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-h", "localhost"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  # Stage 4: fila/pub-sub do Agent Server (exigido pelo runtime Postgres da imagem oficial).
+  redis:
+    image: redis:7.4.12
+    profiles: ["platform"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  # Stage 4: LangGraph Agent Server (assistants, threads, runs) com o grafo do supervisor (langgraph.json).
+  # API em http://localhost:8123 (docs em /docs). Subir: make platform-up.
+  agent-server:
+    build:
+      context: .
+      dockerfile: Dockerfile.agent-server
+    image: crypto-agent-server
+    profiles: ["platform"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URI: postgres://postgres:${POSTGRES_PASSWORD:-troque-esta-senha}@postgres:5432/langgraph?sslmode=disable
+      REDIS_URI: redis://redis:6379
+      OLLAMA_BASE_URL: http://ollama:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-gemma4:e2b}
+      OLLAMA_REASONING: ${OLLAMA_REASONING-false}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-nomic-embed-text}
+      ANONYMIZED_TELEMETRY: "False"
+      MEM0_TELEMETRY: "False"
+      RESEARCH_TRANSPORT: ${RESEARCH_TRANSPORT:-a2a}
+      RESEARCH_A2A_URL: http://research-agent:8001
+      REVIEWER_TOKENS: ${REVIEWER_TOKENS:-}
+      PLATFORM_API_TOKENS: ${PLATFORM_API_TOKENS:-}
+      HITL_MODE: ${HITL_MODE:-on_risk}
+      OTEL_INSTRUMENTATION_A2A_SDK_ENABLED: "false"
+      # Stage 4: vector store de produção (PostgreSQL + pgvector). VECTOR_BACKEND=chroma volta ao embutido.
+      VECTOR_BACKEND: ${VECTOR_BACKEND:-pgvector}
+      PGVECTOR_DSN: postgresql+psycopg://postgres:${POSTGRES_PASSWORD:-troque-esta-senha}@postgres:5432/knowledge
+    volumes:
+      # Snapshots SQLite (somente leitura pelas ferramentas), auditoria e fallback Chroma.
+      - ./data:/deps/app/data
+    ports:
+      - "${AGENT_SERVER_HOST_PORT:-8123}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/ok', timeout=5)"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      research-agent:
+        condition: service_started
+
 volumes:
   ollama_models:
+  postgres_data:

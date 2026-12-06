@@ -34,7 +34,7 @@ from app.graph.multi_agent.events import ExecutionEvent
 from app.graph.multi_agent.human_review import HumanDecision
 from app.graph.multi_agent.run import multi_agent_config, supervisor_input
 from app.graph.multi_agent.streaming import RunTimeoutError, stream_multi_agent
-from app.graph.multi_agent.supervisor import ARCHITECTURE, build_supervisor_graph
+from app.graph.multi_agent.supervisor import ARCHITECTURE
 from app.persistence.sqlite_store import ConversationStore
 from app.schemas.report import CryptoReport, ReportStatus
 
@@ -282,16 +282,14 @@ def build_multi_agent_service(*, tool_llm: BaseChatModel, verifier, tools: Seque
                               research_runner=None, verification_clock=None) -> MultiAgentService:
     """Supervisor com checkpointer, revisão humana (``HITL_MODE``), transporte da pesquisa (``RESEARCH_TRANSPORT``),
     guarda de ferramentas, monitor e auditoria."""
-    monitor = RuntimeMonitor(audit, agent="supervisor")
-    if research_runner is None and governance.research_transport == "a2a":
-        from app.a2a.client import A2AResearchRunner
+    from app.graph.multi_agent.wiring import compile_supervisor, research_runner_for
 
-        research_runner = A2AResearchRunner(governance.research_a2a_url, governance)
-    clock = {"verification_clock": verification_clock} if verification_clock else {}
-    graph = build_supervisor_graph(tool_llm, tools, verifier=verifier, max_iterations=max_iterations,
-                                   checkpointer=checkpointer, settings=graph_settings, research_runner=research_runner,
-                                   human_review=governance.hitl_mode, governance=governance, monitor=monitor,
-                                   audit=audit, **clock)
+    monitor = RuntimeMonitor(audit, agent="supervisor")
+    graph = compile_supervisor(tool_llm=tool_llm, tools=tools, verifier=verifier, governance=governance,
+                               graph_settings=graph_settings, audit=audit, monitor=monitor,
+                               max_iterations=max_iterations, checkpointer=checkpointer,
+                               research_runner=research_runner or research_runner_for(governance),
+                               verification_clock=verification_clock)
     return MultiAgentService(graph, store, settings=governance,
                              registry=ThreadRunRegistry(lease_s=governance.run_timeout_s + 60),
                              authorizer=ReviewerAuthorizer.from_settings(governance), monitor=monitor, audit=audit,

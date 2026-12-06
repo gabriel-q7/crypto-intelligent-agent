@@ -8,9 +8,8 @@ from dataclasses import dataclass, field
 from langchain_core.messages import BaseMessage, HumanMessage
 from langchain_core.runnables import RunnableConfig
 from langgraph.graph.state import CompiledStateGraph
-from langgraph.types import Overwrite
-
 from app.graph.multi_agent.contracts import ResearchResult, VerificationReport
+from app.graph.multi_agent.intake import turn_reset
 from app.graph.multi_agent.supervisor import ARCHITECTURE, SUPERVISOR_RECURSION_LIMIT
 
 
@@ -60,16 +59,8 @@ def supervisor_input(question: str, history: Sequence[BaseMessage] = (), session
                      execution_id: str | None = None) -> dict:
     """Entrada de um turno: a pergunta ganha um ``id`` e os campos compartilhados do turno anterior são zerados."""
     turn_id = f"turn-{uuid.uuid4().hex}"
-    return {
-        "messages": [*history, HumanMessage(content=question, id=turn_id)], "user_query": question,
-        "turn_id": turn_id, "session_id": session_id, "history_ids": None, "memory_context": "", "plan": None,
-        "task": None, "research": None, "verification": None, "attempts": [], "revision_count": 0, "decision": None,
-        "single_agent": None, "final_response": "", "execution_metadata": {}, "protocol": Overwrite([]),
-        "llm_calls": Overwrite([]),
-        # Stage 3
-        "execution_id": execution_id or f"exec-{uuid.uuid4().hex}", "delegation": None, "escalation": [],
-        "review": None, "pending_edit": None, "review_round": 0,
-    }
+    return {"messages": [*history, HumanMessage(content=question, id=turn_id)],
+            **turn_reset(question, turn_id, session_id, execution_id)}
 
 
 def run_multi_agent(graph: CompiledStateGraph, question: str, config: RunnableConfig | None = None,

@@ -21,7 +21,7 @@ from langchain_core.output_parsers import JsonOutputParser
 from langchain_core.runnables import Runnable, RunnableLambda, RunnableParallel
 from pydantic import BaseModel, Field, ValidationError
 
-from app.knowledge.store import KnowledgeHit, KnowledgeIndexError
+from app.knowledge.store import KnowledgeHit, KnowledgeIndexError, provider_label
 from app.prompts.ptcf import json_system_prompt
 from app.schemas.analysis import strip_market_figures
 from app.schemas.report import CryptoReport, DataSource, Finding, ReportStatus
@@ -303,7 +303,7 @@ def build_knowledge_chain(llm: BaseChatModel, search: Callable[[str], list[Knowl
         if not hits:
             return CryptoReport(**base, status=ReportStatus.FAILED, answer="Nenhum trecho relevante encontrado na base de conhecimento.")
         excerpts = "\n\n".join(f"[{h.source}] {h.content}" for h in hits)
-        sources = [DataSource(provider="base de conhecimento local (Chroma)", tool="search_knowledge_base", endpoint=s)
+        sources = [DataSource(provider=provider_label(), tool="search_knowledge_base", endpoint=s)
                    for s in dict.fromkeys(h.source for h in hits)]
         try:
             human = f"PERGUNTA: {inputs['question']}\n\nTRECHOS:\n{excerpts}"

@@ -64,6 +64,7 @@ from app.graph.multi_agent.delegation import (
     ResearchRunner,
 )
 from app.graph.multi_agent.events import emit
+from app.graph.multi_agent.intake import close_refused, make_intake_node, route_after_intake
 from app.graph.multi_agent.human_review import (
     HitlMode,
     make_human_review_node,
@@ -78,6 +79,7 @@ from app.graph.run import recursion_limit, run_react
 from app.graph.state import LLMCall
 from app.integrated.service import COMPARISON, HISTORY, MARKET_TOOLS, deliverable_answer, history_days, network_comparison
 from app.intent.classifier import find_assets
+from app.knowledge.store import provider_label
 from app.verification.policy import cautious_answer
 from app.verification.schemas import VerificationResult
 from app.verification.service import VerificationService
@@ -175,7 +177,8 @@ def build_task(query: str, plan: Plan, context: str = "") -> ResearchTask:
     constraints = list(BASE_CONSTRAINTS)
     if plan.period_days:
         constraints.append(f"período pedido: {plan.period_days} dia(s); use get_price_history para preços passados")
-    wanted = ", ".join(SOURCE_LABEL[s] for s in plan.sources) or "as ferramentas adequadas"
+    wanted = ", ".join(provider_label() if s == "rag" else SOURCE_LABEL[s] for s in plan.sources) or \
+        "as ferramentas adequadas"
     return ResearchTask(query=query, objective=f"Reunir evidências para responder à pergunta usando {wanted}.",
                         constraints=constraints, assets=plan.assets, expected_sources=plan.sources,
                         conversation_context=context[-CONTEXT_MAX_CHARS:])
@@ -539,20 +542,26 @@ def build_supervisor_graph(
     governance: GovernanceSettings | None = None,
     monitor: RuntimeMonitor | None = None,
     audit: AuditLog | None = None,
+    intake: bool = False,
+    runtime_checkpointer: bool = False,
 ) -> CompiledStateGraph:
     """Monta supervisor + especialistas. ``verify=False`` e ``routing="delegate"`` dão a configuração B da avaliação
     (supervisor + pesquisa); o padrão (``routing="auto"``, ``verify=True``) é a C com o caminho simples ligado.
 
     Stage 3: ``research_runner`` (transporte da delegação; padrão = subgrafo local), ``human_review``
     (``always``/``on_risk`` exigem checkpointer), ``governance`` (limites da guarda de ferramentas), ``monitor`` e
-    ``audit``. Pesquisa e agente único recebem só as ferramentas da allowlist, com a guarda em cada chamada."""
+    ``audit``. Pesquisa e agente único recebem só as ferramentas da allowlist, com a guarda em cada chamada.
+
+    Stage 4 (Agent Server): ``intake=True`` acrescenta o nó que lê a pergunta de ``messages``, valida, recusa pedidos
+    fora do escopo e zera o turno; ``runtime_checkpointer=True`` indica que o checkpointer vem do runtime (a
+    plataforma injeta o dela), então a revisão humana pode ser ligada sem passar um aqui."""
     settings = settings or GraphSettings()
     max_revisions = settings.multi_agent_max_revisions if max_revisions is None else max_revisions
     if not 0 <= max_revisions <= 1:
         raise ValueError("max_revisions deve ser 0 ou 1")
     if verify and verifier is None:
         raise ValueError("verify=True exige um verifier")
-    if human_review != "off" and checkpointer is None:
+    if human_review != "off" and checkpointer is None and not runtime_checkpointer:
         raise ValueError("revisão humana (interrupt) exige checkpointer")
     governance = governance or GovernanceSettings()
     research_tools = filter_tools("research", tools)
@@ -569,7 +578,14 @@ def build_supervisor_graph(
     graph.add_node("research", make_research_node(research_runner, monitor, audit))
     graph.add_node("compose", compose)
     graph.add_node("finalize", finalize)
-    graph.add_edge(START, "plan")
+    if intake:
+        graph.add_node("intake", make_intake_node(monitor, audit))
+        graph.add_node("close_refused", close_refused)
+        graph.add_edge(START, "intake")
+        graph.add_conditional_edges("intake", route_after_intake, ["plan", "close_refused"])
+        graph.add_edge("close_refused", END)
+    else:
+        graph.add_edge(START, "plan")
 
     targets = ["manage_history"]
     if routing != "delegate":
