@@ -305,9 +305,9 @@ class GovernanceSettings:
     a2a_poll_interval_s: float = 1.0
     # Tarefas simultâneas aceitas pelo Research Agent; acima disso a tarefa é rejeitada (estado "rejected").
     a2a_max_concurrent_tasks: int = 2
-    # Revisão humana antes da entrega: "always" (toda resposta), "on_risk" (só status diferente de complete ou
-    # escalonamento) ou "off" (sem interrupção).
-    hitl_mode: str = "always"
+    # Revisão humana antes da entrega: "on_risk" (padrão: só status diferente de complete ou escalonamento),
+    # "always" (toda resposta) ou "off" (sem interrupção).
+    hitl_mode: str = "on_risk"
     # Revisores autorizados: "revisor:token,outro:token2". Vazio = nenhum revisor (decisões recusadas).
     reviewer_tokens: str = ""
     # Limites de execução: turno inteiro (relógio), cada ferramenta, chamadas de ferramenta por tarefa e tamanho

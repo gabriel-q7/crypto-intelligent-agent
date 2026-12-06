@@ -301,6 +301,8 @@ def test_registry_is_safe_under_concurrent_acquire():
 
 
 def test_governance_settings_validation(monkeypatch):
+    monkeypatch.delenv("HITL_MODE", raising=False)
+    assert get_governance_settings().hitl_mode == "on_risk"  # padrão: revisão só quando há risco
     monkeypatch.setenv("HITL_MODE", "sempre")
     with pytest.raises(ValueError):
         get_governance_settings()

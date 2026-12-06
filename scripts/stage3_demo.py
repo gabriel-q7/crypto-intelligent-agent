@@ -1,6 +1,7 @@
 """Demonstração real do Stage 3 (projeto 2) contra a API e o Research Agent em execução.
 
-Uso (com ``make up`` e ``make research-agent`` no ar):
+Uso (com ``make up`` e ``make research-agent`` no ar, API com ``HITL_MODE=always``: os cenários A e B esperam pausa
+mesmo para respostas verificadas; o padrão ``on_risk`` as entregaria direto):
     python3 scripts/stage3_demo.py --api http://localhost:8000 --agent http://localhost:8001 --token <token>
     python3 scripts/stage3_demo.py --scenario failure ...   # com o research-agent PARADO
 

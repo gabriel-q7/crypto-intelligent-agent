@@ -48,6 +48,12 @@ aprovação, rejeição, edição reverificada, edição contradita, verificaç�
 inválida, retomada após reinício, rota direta, falha de delegação, injeção na pergunta) e fluxo pela API em
 [test_stage3_api.py](../../tests/unit/test_stage3_api.py). Demonstração real: Etapa 19.
 
-## 6. Limitações
+## 6. Mudança posterior (2026-12-05)
+
+A pedido do usuário, o padrão do serviço passou de `always` para `on_risk` (`compose.yaml`, `.env.example`,
+`GovernanceSettings`): respostas verificadas, `complete` e sem escalonamento saem sem pausa; as demais continuam
+exigindo revisor. A demonstração da Etapa 19 foi feita com `always` e segue reproduzível com `HITL_MODE=always`.
+
+## 7. Limitações
 
 Tokens de revisor estáticos por ambiente; o revisor pode aprovar sem ler (o sistema registra, não impede).

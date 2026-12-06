@@ -49,7 +49,7 @@ services:
       RESEARCH_TRANSPORT: ${RESEARCH_TRANSPORT:-a2a}
       RESEARCH_A2A_URL: http://research-agent:8001
       REVIEWER_TOKENS: ${REVIEWER_TOKENS:-}
-      HITL_MODE: ${HITL_MODE:-always}
+      HITL_MODE: ${HITL_MODE:-on_risk}
       OTEL_INSTRUMENTATION_A2A_SDK_ENABLED: "false"
     volumes:
       # Resultados de benchmark persistidos no host.

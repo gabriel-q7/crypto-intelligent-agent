@@ -8,7 +8,7 @@ em "Risco residual".
 
 | Risco | Mitigação implementada | Risco residual |
 |---|---|---|
-| Resposta errada entregue sem supervisão | `HITL_MODE=always` no serviço: toda resposta passa por revisor; `on_risk` pausa sempre que há escalonamento | Com `on_risk`, respostas `complete` sem alertas saem sem humano; o revisor pode aprovar sem ler |
+| Resposta errada entregue sem supervisão | `HITL_MODE=on_risk` (padrão): pausa sempre que há escalonamento ou status diferente de `complete`; `always` disponível para exigir revisor em toda resposta | Respostas `complete` sem alertas saem sem humano (dependem só da verificação automática, que não confere datas no texto); o revisor pode aprovar sem ler |
 | Falha tratada como sucesso | Delegação falha, `verification_failed`, timeout → escalonamento; nunca aprovação automática; aprovação de resposta escalada recebe aviso no texto | — |
 | Agente agir no mundo | Nenhuma ferramenta de escrita; sem carteiras/chaves/transações; pedidos de transação recusados antes do modelo | Usuário pode interpretar a análise como recomendação; o texto não é aconselhamento financeiro |
 | Loops e custo descontrolado | `SUPERVISOR_RECURSION_LIMIT`, revisões limitadas (Stage 2), orçamento de ferramentas, timeouts de ferramenta, tarefa A2A e execução, limite de rodadas de edição | Uma ferramenta que excede o timeout não é morta (thread do executor continua até terminar) |

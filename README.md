@@ -61,7 +61,8 @@ revisor ──X-Reviewer-Token──▶ POST /multi-agent/threads/{sessão}/revi
 
 ```bash
 export REVIEWER_TOKENS="revisor:<token>" REVIEWER_TOKEN="<token>"   # sem tokens, ninguém revisa (fail-closed)
-make up && make agent-card
+make up && make agent-card                                          # padrão HITL_MODE=on_risk: revisão só com risco
+HITL_MODE=always docker compose up -d app                           # a demonstração espera revisão em toda resposta
 python3 scripts/stage3_demo.py --token <token>                       # demonstração real (evidência em docs/evidence/langgraph/)
 ```
 

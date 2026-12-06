@@ -19,8 +19,8 @@ inclusive depois de reiniciar a API (teste `test_pending_review_survives_a_resta
 
 | `HITL_MODE` | Comportamento |
 |---|---|
-| `always` (padrão do serviço) | toda resposta passa pelo revisor |
-| `on_risk` | só pausa quando há escalonamento ou status diferente de `complete`; caso contrário, `auto_approved` |
+| `on_risk` (padrão do serviço desde 2026-12-05) | só pausa quando há escalonamento ou status diferente de `complete`; caso contrário, `auto_approved` |
+| `always` | toda resposta passa pelo revisor (usado na demonstração `scripts/stage3_demo.py`) |
 | `off` (padrão de `build_supervisor_graph`) | grafo idêntico ao do Stage 2 |
 
 ## 2. Payload da revisão
