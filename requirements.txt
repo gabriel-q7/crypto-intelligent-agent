@@ -30,3 +30,7 @@ uvicorn==0.54.0
 pydantic==2.14.1
 python-dotenv==1.2.4
 pytest==9.1.1
+# Projeto 2, Stage 3: interoperabilidade A2A entre Supervisor e Research Agent (SDK oficial, API 1.x
+# baseada em protobuf). http-server traz o servidor Starlette/SSE. Ver docs/projeto-2-langgraph/a2a-interoperability.md
+a2a-sdk[http-server]==1.4.0
+sse-starlette==3.7.1

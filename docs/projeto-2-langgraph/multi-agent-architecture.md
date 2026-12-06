@@ -176,3 +176,31 @@ run.answer, run.route, run.protocol, run.attempts, run.verification
 O supervisor não está ligado à API nem ao Streamlit: endpoints e esquemas de resposta ficam inalterados (testado em
 `test_api_routes_and_agent_reply_schema_are_unchanged`). Expor a arquitetura na aplicação é a Etapa 7 do projeto 2,
 fora do escopo do Stage 2.
+
+## Stage 3: exposição na aplicação, A2A, HITL e governança
+
+A partir do Stage 3 o supervisor **está ligado à API e ao Streamlit** por rotas novas (`/multi-agent/...`); as rotas
+e esquemas anteriores continuam inalterados (o teste acima agora compara com `API_ROUTES | STAGE3_ROUTES`).
+
+```text
+                 ┌──────────── processo app (FastAPI :8000) ────────────┐        ┌─ research-agent (:8001) ─┐
+POST /runs/stream│ MultiAgentService ── lease por thread (409)           │        │ A2A JSON-RPC (a2a-sdk)    │
+  ──────────────▶│   plan → research ──── A2A SendMessage/GetTask ──────┼──────▶ │ ResearchAgentExecutor     │
+  ◀── SSE ───────│        → verification → review → compose             │ ◀──────┼ subgrafo de pesquisa      │
+                 │        → human_review ⇄ reverify_edit → finalize     │artefato│ (ferramentas read-only)   │
+POST /review ───▶│   Command(resume=decisão)  · auditoria · monitor     │        └───────────────────────────┘
+                 └──────────────────────────────────────────────────────┘
+```
+
+| Novidade | Documento |
+|---|---|
+| Research Agent como serviço A2A | [a2a-interoperability.md](a2a-interoperability.md) |
+| Eventos SSE e `CryptoReport` | [streaming-structured-output.md](streaming-structured-output.md) |
+| Nós `human_review` e `reverify_edit` | [human-in-the-loop.md](human-in-the-loop.md) |
+| 409 por thread | [concurrency-policy.md](concurrency-policy.md) |
+| Allowlist por agente, guarda de ferramentas, injeção, monitores, auditoria | [security-governance.md](security-governance.md) |
+
+Novos campos de `SupervisorState`: `execution_id`, `delegation` (transporte, `task_id`, `context_id`, erro),
+`escalation`, `review`, `pending_edit`, `review_round`. `SUPERVISOR_RECURSION_LIMIT` passou para 28.
+`build_supervisor_graph` ganhou `research_runner`, `human_review`, `governance`, `monitor` e `audit`; os padrões
+(`local`, `off`) reproduzem o grafo do Stage 2.

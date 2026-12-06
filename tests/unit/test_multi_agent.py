@@ -389,6 +389,11 @@ API_ROUTES = {  # rotas do projeto 1, sem mudança no Stage 2
     "/market-data/coverage": ["get"], "/market-data/ingest": ["post"], "/market-data/query": ["post"],
     "/market-data/snapshots": ["get"], "/route": ["post"],
 }
+# Stage 3: rotas novas do supervisor (as do projeto 1 continuam idênticas, acima)
+STAGE3_ROUTES = {
+    "/multi-agent/threads/{session_id}/runs/stream": ["post"], "/multi-agent/threads/{session_id}/review": ["get", "post"],
+    "/multi-agent/threads/{session_id}/audit": ["get"], "/multi-agent/monitor": ["get"],
+}
 
 
 def test_api_routes_and_agent_reply_schema_are_unchanged(tmp_path):
@@ -396,7 +401,7 @@ def test_api_routes_and_agent_reply_schema_are_unchanged(tmp_path):
 
     with make_client(tmp_path) as client:
         spec = client.get("/openapi.json").json()
-    assert {p: sorted(m) for p, m in spec["paths"].items()} == API_ROUTES
+    assert {p: sorted(m) for p, m in spec["paths"].items()} == API_ROUTES | STAGE3_ROUTES
     reply = spec["components"]["schemas"]["AgentReply"]["properties"]
     assert {"answer", "status", "verification", "original_answer", "tools_used", "trajectory", "limitations"} <= set(reply)
 

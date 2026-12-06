@@ -15,9 +15,12 @@ from ollama import ResponseError
 
 from app.api.container import AppContainer
 from app.api.conversation_routes import router as conversation_router
+from app.api.multi_agent_routes import router as multi_agent_router
 from app.api.phase4_routes import router as phase4_router
 from app.api.routes import router
-from app.errors import AnalysisOutputError, LLMUnavailableError
+from app.errors import AnalysisOutputError, CheckpointUnavailableError, ConflictError, LLMUnavailableError
+from app.governance.authorization import ReviewerAuthError
+from app.persistence.sqlite_store import SessionNotFoundError
 from app.knowledge.store import KnowledgeIndexError
 from app.observability.logging import configure_logging
 
@@ -36,13 +39,33 @@ def create_app(container_factory: Callable[[], AppContainer] = AppContainer) -> 
         description=(
             "Fase 1: análise estruturada. Fase 2: agente ReAct, chains roteadas, CoinPaprika e base de "
             "conhecimento (Chroma). Fase 3: conversas persistentes com memória (SQLite + Mem0/Chroma). "
-            "Fase 4: banco de snapshots de mercado com Text-to-Query e Retrieval Agent com Query Rewriting."
+            "Fase 4: banco de snapshots de mercado com Text-to-Query e Retrieval Agent com Query Rewriting. "
+            "Projeto 2, Stage 3: supervisor multiagente com Research Agent via A2A, streaming SSE, revisão humana "
+            "(interrupt/resume), política de concorrência por thread, guardrails e auditoria."
         ),
         lifespan=lifespan,
     )
     app.include_router(router)
     app.include_router(conversation_router)
     app.include_router(phase4_router)
+    app.include_router(multi_agent_router)
+
+    @app.exception_handler(ConflictError)
+    async def conflict(_: Request, exc: ConflictError) -> JSONResponse:
+        return JSONResponse(status_code=409, content={"detail": exc.detail, "error": exc.code})
+
+    @app.exception_handler(ReviewerAuthError)
+    async def reviewer_auth(_: Request, exc: ReviewerAuthError) -> JSONResponse:
+        error = "reviewer_unauthenticated" if exc.status_code == 401 else "reviewer_forbidden"
+        return JSONResponse(status_code=exc.status_code, content={"detail": str(exc), "error": error})
+
+    @app.exception_handler(CheckpointUnavailableError)
+    async def checkpoint_unavailable(_: Request, exc: CheckpointUnavailableError) -> JSONResponse:
+        return JSONResponse(status_code=503, content={"detail": str(exc), "error": "checkpoint_unavailable"})
+
+    @app.exception_handler(SessionNotFoundError)
+    async def session_not_found(_: Request, exc: SessionNotFoundError) -> JSONResponse:
+        return JSONResponse(status_code=404, content={"detail": "sessão não encontrada", "error": "session_not_found"})
 
     @app.exception_handler(LLMUnavailableError)
     async def llm_unavailable(_: Request, exc: LLMUnavailableError) -> JSONResponse:

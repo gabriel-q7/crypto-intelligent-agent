@@ -15,6 +15,13 @@
   marca o que ficou sem sustentação e declara as lacunas restantes. O supervisor não chama o modelo para redigir:
   um texto novo seria uma afirmação não verificada.
 
+Stage 3 (opcional, desligado por padrão para manter o comportamento do Stage 2):
+- ``research_runner``: a delegação passa por um transporte (``LocalResearchRunner`` ou A2A,
+  ``app/a2a/client.py``). Falha de delegação vira lacuna, status ``failed`` e escalonamento, nunca sucesso.
+- ``human_review``: nó de revisão humana com ``interrupt()`` antes do ``finalize`` (``human_review.py``).
+- Eventos públicos de execução (``events.emit``), menor privilégio e guarda de ferramentas
+  (``app/governance/policy.py``), monitor e auditoria.
+
 Estado compartilhado (``SupervisorState``, vai para o checkpoint da thread): pergunta, plano, tarefa, resultado da
 pesquisa (achados + evidência compartilhada), relatório da verificação, contador de revisões, resposta final e o
 registro do protocolo. Mensagens, chamadas de ferramenta e contexto de recuperação de cada especialista ficam no
@@ -35,7 +42,11 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
 from langgraph.graph.state import CompiledStateGraph
 
-from app.config import ConversationSettings, GraphSettings
+from app.config import ConversationSettings, GovernanceSettings, GraphSettings
+from app.governance.audit import AuditLog
+from app.governance.monitor import RuntimeMonitor
+from app.governance.policy import filter_tools, make_tool_guard
+from app.governance.untrusted import scan_injection
 from app.graph.builder import build_react_graph
 from app.graph.memory import MemoryProvider, clean_history
 from app.graph.multi_agent.contracts import (
@@ -46,9 +57,22 @@ from app.graph.multi_agent.contracts import (
     VerificationReport,
     VerificationTask,
 )
-from app.graph.multi_agent.research import build_research_graph, run_research
+from app.graph.multi_agent.delegation import (
+    DelegationContext,
+    LocalResearchRunner,
+    ResearchDelegationError,
+    ResearchRunner,
+)
+from app.graph.multi_agent.events import emit
+from app.graph.multi_agent.human_review import (
+    HitlMode,
+    make_human_review_node,
+    make_reverify_edit_node,
+    route_after_human_review,
+)
+from app.graph.multi_agent.research import build_research_graph
 from app.graph.multi_agent.verification import build_verification_graph, run_verification
-from app.graph.nodes import make_history_node, previous_context, turn_start
+from app.graph.nodes import make_history_node, previous_context, timed_tool_call, turn_start
 from app.graph.reflexion import STATUS_RANK
 from app.graph.run import recursion_limit, run_react
 from app.graph.state import LLMCall
@@ -81,8 +105,8 @@ BASE_CONSTRAINTS = [
 ]
 CONTEXT_MAX_CHARS = 1500
 # plan, manage_history, assign_research, 2 × (research, verification, review), request_revision, compose,
-# finalize, folga.
-SUPERVISOR_RECURSION_LIMIT = 20
+# finalize, folga + (Stage 3) revisão humana: até 3 passagens por human_review e 2 por reverify_edit.
+SUPERVISOR_RECURSION_LIMIT = 28
 
 
 class SupervisorState(TypedDict, total=False):
@@ -106,6 +130,13 @@ class SupervisorState(TypedDict, total=False):
     execution_metadata: dict
     protocol: Annotated[list[dict], operator.add]
     llm_calls: Annotated[list[LLMCall], operator.add]
+    # Stage 3: identidade da execução, delegação (transporte, tarefa A2A, falha), escalonamento e revisão humana.
+    execution_id: str | None
+    delegation: dict | None
+    escalation: list[str]
+    review: dict | None
+    pending_edit: dict | None
+    review_round: int
 
 
 # --------------------------------------------------------------------------- decisão de delegação
@@ -217,11 +248,25 @@ def _event(state: SupervisorState, offset: int, **fields) -> dict:
     return ProtocolEvent(step=len(state.get("protocol", [])) + offset, **fields).model_dump()
 
 
-def make_plan_node(routing: Routing) -> Callable[[SupervisorState], dict]:
+INJECTION_IN_QUESTION = "a pergunta contém possível tentativa de prompt injection ({})"
+INJECTION_IN_EVIDENCE = "a evidência coletada continha possível prompt injection (trechos neutralizados)"
+
+
+def make_plan_node(routing: Routing, monitor: RuntimeMonitor | None = None) -> Callable[[SupervisorState], dict]:
     def plan(state: SupervisorState) -> dict:
         decided = plan_request(state["user_query"], routing)
+        update: dict = {}
+        # A pergunta segue para o modelo como pedido do usuário, mas o revisor precisa saber da tentativa.
+        if hits := scan_injection(state["user_query"]):
+            update["escalation"] = [*(state.get("escalation") or []), INJECTION_IN_QUESTION.format(", ".join(hits))]
+            if monitor is not None:
+                monitor.record("prompt_injection_suspected", agent="supervisor",
+                               execution_id=state.get("execution_id"), thread_id=thread_of(state),
+                               source="user_question", patterns=hits)
         logger.info("supervisor plan route=%s reasons=%s sources=%s", decided.route, decided.reasons, decided.sources)
-        return {"plan": decided.model_dump(), "protocol": [_event(
+        emit("intermediate_result", "supervisor", "rota decidida", status=decided.route, reasons=decided.reasons,
+             sources=list(decided.sources), assets=decided.assets)
+        return {**update, "plan": decided.model_dump(), "protocol": [_event(
             state, 1, sender="supervisor", receiver="research" if decided.route == "delegate" else "single_agent",
             message="route", summary=f"{decided.route}: {', '.join(decided.reasons) or 'pergunta simples'}")]}
 
@@ -237,6 +282,7 @@ def make_single_agent_node(graph: CompiledStateGraph, max_iterations: int) -> Ca
     as perguntas e respostas anteriores da thread; Mem0 e recorte do histórico são feitos por ele."""
 
     def single_agent(state: SupervisorState) -> dict:
+        emit("agent_status", "single_agent", "agente único iniciado", status="started")
         previous = clean_history(state.get("messages", [])[:turn_start(state)])
         config = {"recursion_limit": recursion_limit(max_iterations), "run_name": "single_agent",
                   "tags": ["agent:single"], "metadata": {"agent": "single_agent"}}
@@ -247,6 +293,8 @@ def make_single_agent_node(graph: CompiledStateGraph, max_iterations: int) -> Ca
                    "verification": run.verification.summary() if run.verification else None,
                    "corrected": bool(run.original_answer), "observations": run.observations,
                    "limitations": run.metadata.get("limitations", []), "elapsed_s": run.elapsed_s}
+        emit("agent_status", "single_agent", "agente único concluído", status=run.status,
+             tools=[s.tool for s in run.steps], verification=summary["verification"])
         return {"final_response": run.answer, "single_agent": summary, "llm_calls": run.llm_calls,
                 "protocol": [
                     _event(state, 1, sender="supervisor", receiver="single_agent", message="single_agent_task",
@@ -270,32 +318,112 @@ def assign_research(state: SupervisorState) -> dict:
     return {"task": task.model_dump(mode="json"), "revision_count": 0, "attempts": []}
 
 
-def make_research_node(graph: CompiledStateGraph, max_iterations: int) -> Callable[[SupervisorState], dict]:
+def thread_of(state: SupervisorState) -> str | None:
+    """Thread do checkpoint (config do LangGraph) ou, fora dele, a sessão."""
+    try:
+        from langgraph.config import get_config
+
+        thread = (get_config().get("configurable") or {}).get("thread_id")
+    except Exception:
+        thread = None
+    return thread or state.get("session_id")
+
+
+MONITOR_KIND = {"invalid_artifact": "invalid_message", "invalid_card": "invalid_message",
+                "invalid_task": "invalid_message",
+                "rejected": "invalid_message"}
+
+
+def make_research_node(runner: ResearchRunner, monitor: RuntimeMonitor | None = None,
+                       audit: AuditLog | None = None) -> Callable[[SupervisorState], dict]:
     def research(state: SupervisorState) -> dict:
         task = ResearchTask.model_validate(state["task"])
-        result = run_research(graph, task, max_iterations)
-        attempts = [*state.get("attempts", []), {"research": result.model_dump(mode="json"), "verification": None}]
+        thread_id, execution_id = thread_of(state), state.get("execution_id")
+
+        def on_status(status: dict) -> None:
+            emit("progress", "research", status.get("message") or status.get("state", ""), status=status.get("state"),
+                 transport=runner.transport, task_id=status.get("task_id"), context_id=status.get("context_id"))
+
+        ctx = DelegationContext(thread_id=thread_id, execution_id=execution_id, on_status=on_status)
+        emit("agent_status", "research", f"pesquisa delegada (tentativa {task.attempt})", status="started",
+             transport=runner.transport, attempt=task.attempt)
         sent = "revisão: " + "; ".join(task.revision_instructions)[:200] if task.attempt > 1 else task.objective
+        events = [_event(state, 1, sender="supervisor", receiver="research", message="research_task",
+                         attempt=task.attempt, summary=sent[:240])]
+        delegation = {"transport": runner.transport, "task_id": None, "context_id": None, "error_kind": None}
+        escalation = list(state.get("escalation") or [])
+        try:
+            result = runner(task, ctx)
+        except ResearchDelegationError as exc:
+            delegation |= {"task_id": exc.task_id or ctx.task_id, "context_id": ctx.context_id, "error_kind": exc.kind,
+                           "error": str(exc)[:300]}
+            result = ResearchResult(attempt=task.attempt, summary="",
+                                    missing_information=[f"pesquisa não entregue ({exc.kind})"])
+            escalation.append(f"a delegação da pesquisa falhou ({exc.kind})")
+            if monitor is not None:
+                monitor.record(MONITOR_KIND.get(exc.kind, "execution_error"), agent="supervisor",
+                               execution_id=execution_id, thread_id=thread_id, task_id=delegation["task_id"],
+                               context_id=ctx.context_id, stage="research_delegation", error_kind=exc.kind)
+            emit("error", "research", "a pesquisa não foi entregue; a resposta seguirá para revisão humana",
+                 status=exc.kind, transport=runner.transport, task_id=delegation["task_id"])
+            if ctx.task_id:
+                events.append(_event(state, 2, sender="research", receiver="supervisor", message="a2a_task_submitted",
+                                     attempt=task.attempt, summary=f"task_id={ctx.task_id} context_id={ctx.context_id}"))
+            events.append(_event(state, len(events) + 1, sender="research", receiver="supervisor",
+                                 message="a2a_task_failed", attempt=task.attempt, summary=f"{exc.kind}: {str(exc)[:160]}"))
+        else:
+            delegation |= {"task_id": ctx.task_id, "context_id": ctx.context_id}
+            if any((e.get("security") or {}).get("injection_suspected") for e in result.evidence):
+                escalation.append(INJECTION_IN_EVIDENCE)
+            if ctx.task_id:  # transporte A2A: tarefa remota e artefato estruturado
+                events += [_event(state, 2, sender="research", receiver="supervisor", message="a2a_task_submitted",
+                                  attempt=task.attempt, summary=f"task_id={ctx.task_id} context_id={ctx.context_id}"),
+                           _event(state, 3, sender="research", receiver="supervisor", message="a2a_artifact",
+                                  attempt=task.attempt, summary="research-result (crypto.research_result/v1)")]
+            events.append(_event(state, len(events) + 1, sender="research", receiver="supervisor",
+                                 message="research_result", attempt=task.attempt,
+                                 summary=f"findings={len(result.findings)} tools={[t.tool for t in result.tools_used]} "
+                                         f"missing={len(result.missing_information)}"))
+        if audit is not None:
+            audit.record("supervisor", "research_delegated", execution_id=execution_id, thread_id=thread_id,
+                         task_id=delegation["task_id"], context_id=delegation["context_id"],
+                         decision=delegation["error_kind"] or "delivered",
+                         details={"transport": runner.transport, "attempt": task.attempt,
+                                  "findings": len(result.findings), "tools": [t.tool for t in result.tools_used]})
+        emit("intermediate_result", "research", "achados recebidos", status="failed" if delegation["error_kind"]
+             else "completed", attempt=task.attempt, findings=len(result.findings),
+             tools=[t.tool for t in result.tools_used], sources=len(result.sources),
+             missing=len(result.missing_information), task_id=delegation["task_id"])
+        attempts = [*state.get("attempts", []), {"research": result.model_dump(mode="json"), "verification": None}]
         return {"research": result.model_dump(mode="json"), "attempts": attempts, "llm_calls": result.llm_calls,
-                "protocol": [
-                    _event(state, 1, sender="supervisor", receiver="research", message="research_task",
-                           attempt=task.attempt, summary=sent[:240]),
-                    _event(state, 2, sender="research", receiver="supervisor", message="research_result",
-                           attempt=task.attempt,
-                           summary=f"findings={len(result.findings)} tools={[t.tool for t in result.tools_used]} "
-                                   f"missing={len(result.missing_information)}")]}
+                "delegation": delegation, "escalation": escalation, "protocol": events}
 
     return research
 
 
-def make_verification_node(graph: CompiledStateGraph) -> Callable[[SupervisorState], dict]:
+def make_verification_node(graph: CompiledStateGraph, monitor: RuntimeMonitor | None = None
+                           ) -> Callable[[SupervisorState], dict]:
     def verification(state: SupervisorState) -> dict:
         research = ResearchResult.model_validate(state["research"])
-        task = VerificationTask(query=state["user_query"], attempt=research.attempt, summary=research.summary,
-                                evidence=research.evidence, tools_used=research.tools_used,
-                                research_uncertainties=research.uncertainties,
-                                research_missing=research.missing_information)
-        report = run_verification(graph, task)
+        emit("agent_status", "verification", f"verificação da tentativa {research.attempt}", status="started")
+        if (state.get("delegation") or {}).get("error_kind"):
+            # Pesquisa não entregue: nada a verificar. Falha de verificação explícita (nunca "verified").
+            report = VerificationReport(attempt=research.attempt, status="verification_failed",
+                                        missing_information=list(research.missing_information),
+                                        verifier_errors=["pesquisa não entregue: nada a verificar"],
+                                        result=VerificationResult(status="verification_failed").model_dump(mode="json"))
+        else:
+            task = VerificationTask(query=state["user_query"], attempt=research.attempt, summary=research.summary,
+                                    evidence=research.evidence, tools_used=research.tools_used,
+                                    research_uncertainties=research.uncertainties,
+                                    research_missing=research.missing_information)
+            report = run_verification(graph, task)
+        if monitor is not None and (report.contradicted or report.status == "contradicted"):
+            monitor.record("agent_disagreement", agent="verification", execution_id=state.get("execution_id"),
+                           thread_id=thread_of(state), attempt=research.attempt, contradicted=len(report.contradicted),
+                           status=report.status)
+        emit("intermediate_result", "verification", "relatório de verificação", status=report.status,
+             **{k: v for k, v in report.summary().items() if k != "status"})
         attempts = [*state.get("attempts", [])]
         attempts[-1] = {**attempts[-1], "verification": report.model_dump(mode="json")}
         return {"verification": report.model_dump(mode="json"), "attempts": attempts, "protocol": [
@@ -315,6 +443,7 @@ def make_review_node(max_revisions: int) -> Callable[[SupervisorState], dict]:
         if report.needs_revision and not revise:
             decision = "accept_with_uncertainty"
         logger.info("supervisor review attempt=%d status=%s decision=%s", report.attempt, report.status, decision)
+        emit("intermediate_result", "supervisor", "decisão após verificação", status=decision, attempt=report.attempt)
         return {"decision": decision}
 
     return review
@@ -346,10 +475,12 @@ def compose(state: SupervisorState) -> dict:
         "decision": state.get("decision"),
         "statuses": [a["verification"]["status"] if a.get("verification") else None for a in attempts],
         "answer_changed": research.summary.strip() != first["research"]["summary"].strip(),
-        "status": multi_agent_status(research, report),
+        "status": "failed" if (state.get("delegation") or {}).get("error_kind") else multi_agent_status(research, report),
         "limitations": [*(f"{t.tool}: {t.error_kind}" for t in research.tools_used if not t.ok),
                         *(report.verifier_errors if report else [])],
     }
+    emit("intermediate_result", "supervisor", "resposta composta", status=meta["status"],
+         selected_attempt=meta["selected_attempt"], attempts=meta["attempts"], revisions=meta["revisions"])
     return {"final_response": answer, "research": research.model_dump(mode="json"),
             "verification": raw_report, "execution_metadata": {**(state.get("execution_metadata") or {}),
                                                                 "multi_agent": meta},
@@ -370,6 +501,15 @@ def finalize(state: SupervisorState) -> dict:
         inner = meta.get("multi_agent", {})
         meta |= {"status": inner.get("status"), "limitations": inner.get("limitations", [])}
     meta |= {"route": route, "plan": plan}
+    review = state.get("review")
+    if review:  # Stage 3: decisão humana registrada no turno
+        meta["human_review"] = review
+        if review.get("action") == "reject":
+            meta["status"] = "rejected"
+    if state.get("escalation"):
+        meta["escalation"] = list(state["escalation"])
+    if (state.get("delegation") or {}).get("transport"):
+        meta["delegation"] = state["delegation"]
     return {"messages": [AIMessage(content=state.get("final_response", ""), id=f"answer-{state['turn_id']}")],
             "execution_metadata": meta}
 
@@ -394,40 +534,59 @@ def build_supervisor_graph(
     verification_clock=None,
     single_agent_graph: CompiledStateGraph | None = None,
     name: str = "multi_agent_supervisor",
+    research_runner: ResearchRunner | None = None,
+    human_review: HitlMode = "off",
+    governance: GovernanceSettings | None = None,
+    monitor: RuntimeMonitor | None = None,
+    audit: AuditLog | None = None,
 ) -> CompiledStateGraph:
     """Monta supervisor + especialistas. ``verify=False`` e ``routing="delegate"`` dão a configuração B da avaliação
-    (supervisor + pesquisa); o padrão (``routing="auto"``, ``verify=True``) é a C com o caminho simples ligado."""
+    (supervisor + pesquisa); o padrão (``routing="auto"``, ``verify=True``) é a C com o caminho simples ligado.
+
+    Stage 3: ``research_runner`` (transporte da delegação; padrão = subgrafo local), ``human_review``
+    (``always``/``on_risk`` exigem checkpointer), ``governance`` (limites da guarda de ferramentas), ``monitor`` e
+    ``audit``. Pesquisa e agente único recebem só as ferramentas da allowlist, com a guarda em cada chamada."""
     settings = settings or GraphSettings()
     max_revisions = settings.multi_agent_max_revisions if max_revisions is None else max_revisions
     if not 0 <= max_revisions <= 1:
         raise ValueError("max_revisions deve ser 0 ou 1")
     if verify and verifier is None:
         raise ValueError("verify=True exige um verifier")
+    if human_review != "off" and checkpointer is None:
+        raise ValueError("revisão humana (interrupt) exige checkpointer")
+    governance = governance or GovernanceSettings()
+    research_tools = filter_tools("research", tools)
+    single_tools = filter_tools("single_agent", tools)
 
     graph = StateGraph(SupervisorState)
-    graph.add_node("plan", make_plan_node(routing))
+    graph.add_node("plan", make_plan_node(routing, monitor))
     graph.add_node("manage_history", make_history_node(history_max_tokens, memory))
     graph.add_node("assign_research", assign_research)
-    graph.add_node("research", make_research_node(build_research_graph(llm, tools, prefetch=prefetch), max_iterations))
+    if research_runner is None:
+        guard = make_tool_guard("research", governance, monitor, inner=timed_tool_call)
+        research_runner = LocalResearchRunner(build_research_graph(llm, research_tools, prefetch=prefetch,
+                                                                   tool_wrapper=guard), max_iterations)
+    graph.add_node("research", make_research_node(research_runner, monitor, audit))
     graph.add_node("compose", compose)
     graph.add_node("finalize", finalize)
     graph.add_edge(START, "plan")
 
     targets = ["manage_history"]
     if routing != "delegate":
-        single = single_agent_graph or build_react_graph(llm, tools, verifier=verifier, prefetch=prefetch,
-                                                         history_max_tokens=history_max_tokens, memory=memory)
+        single = single_agent_graph or build_react_graph(
+            llm, single_tools, verifier=verifier, prefetch=prefetch, history_max_tokens=history_max_tokens,
+            memory=memory, tool_wrapper=make_tool_guard("single_agent", governance, monitor, inner=timed_tool_call))
         graph.add_node("single_agent", make_single_agent_node(single, max_iterations))
-        graph.add_edge("single_agent", "finalize")
+        graph.add_edge("single_agent", "finalize" if human_review == "off" else "human_review")
         targets.append("single_agent")
     graph.add_conditional_edges("plan", route_after_plan, targets)
     graph.add_edge("manage_history", "assign_research")
     graph.add_edge("assign_research", "research")
 
+    clock = {"now": verification_clock} if verification_clock else {}
+    verification_graph = build_verification_graph(verifier, settings=settings, **clock) if verifier else None
     if verify:
-        clock = {"now": verification_clock} if verification_clock else {}
-        graph.add_node("verification", make_verification_node(build_verification_graph(verifier, settings=settings,
-                                                                                         **clock)))
+        graph.add_node("verification", make_verification_node(verification_graph, monitor))
         graph.add_node("review", make_review_node(max_revisions))
         graph.add_node("request_revision", request_revision)
         graph.add_edge("research", "verification")
@@ -436,6 +595,13 @@ def build_supervisor_graph(
         graph.add_edge("request_revision", "research")
     else:
         graph.add_edge("research", "compose")
-    graph.add_edge("compose", "finalize")
+    if human_review == "off":
+        graph.add_edge("compose", "finalize")
+    else:
+        graph.add_node("human_review", make_human_review_node(human_review, governance.max_edit_rounds))
+        graph.add_node("reverify_edit", make_reverify_edit_node(verification_graph))
+        graph.add_edge("compose", "human_review")
+        graph.add_conditional_edges("human_review", route_after_human_review, ["finalize", "reverify_edit"])
+        graph.add_edge("reverify_edit", "human_review")
     graph.add_edge("finalize", END)
     return graph.compile(checkpointer=checkpointer, name=name)

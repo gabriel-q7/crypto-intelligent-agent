@@ -56,7 +56,8 @@ def multi_agent_config(thread_id: str | None = None, **metadata) -> RunnableConf
     return config
 
 
-def supervisor_input(question: str, history: Sequence[BaseMessage] = (), session_id: str | None = None) -> dict:
+def supervisor_input(question: str, history: Sequence[BaseMessage] = (), session_id: str | None = None,
+                     execution_id: str | None = None) -> dict:
     """Entrada de um turno: a pergunta ganha um ``id`` e os campos compartilhados do turno anterior são zerados."""
     turn_id = f"turn-{uuid.uuid4().hex}"
     return {
@@ -65,6 +66,9 @@ def supervisor_input(question: str, history: Sequence[BaseMessage] = (), session
         "task": None, "research": None, "verification": None, "attempts": [], "revision_count": 0, "decision": None,
         "single_agent": None, "final_response": "", "execution_metadata": {}, "protocol": Overwrite([]),
         "llm_calls": Overwrite([]),
+        # Stage 3
+        "execution_id": execution_id or f"exec-{uuid.uuid4().hex}", "delegation": None, "escalation": [],
+        "review": None, "pending_edit": None, "review_round": 0,
     }
 
 
@@ -73,6 +77,11 @@ def run_multi_agent(graph: CompiledStateGraph, question: str, config: RunnableCo
     """Um turno. Com checkpointer, use ``thread_id_for(sessão, "multi_agent")`` e não passe ``history``."""
     started = time.perf_counter()
     state = graph.invoke(supervisor_input(question, history, session_id), config=config)
+    return run_from_values(state, round(time.perf_counter() - started, 3))
+
+
+def run_from_values(state: dict, elapsed_s: float = 0.0) -> MultiAgentRun:
+    """Estado final do supervisor (``invoke`` ou checkpoint) → ``MultiAgentRun``."""
     research, verification = state.get("research"), state.get("verification")
     meta = dict(state.get("execution_metadata") or {})
     return MultiAgentRun(
@@ -82,5 +91,5 @@ def run_multi_agent(graph: CompiledStateGraph, question: str, config: RunnableCo
         research=ResearchResult.model_validate(research) if research else None,
         verification=VerificationReport.model_validate(verification) if verification else None,
         single_agent=state.get("single_agent"), llm_calls=list(state.get("llm_calls") or []), metadata=meta,
-        messages=list(state.get("messages") or []), elapsed_s=round(time.perf_counter() - started, 3),
+        messages=list(state.get("messages") or []), elapsed_s=elapsed_s,
     )

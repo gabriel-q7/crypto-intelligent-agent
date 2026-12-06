@@ -2,15 +2,29 @@
 
 Streamlit → FastAPI (/conversations/...) → agente integrado → verificação. Nada de agente,
 memória, recuperação ou verificação roda aqui.
+
+Stage 3 (projeto 2): modo multiagente. ``stream_multi_agent`` e ``submit_review`` leem os eventos SSE da API
+(``/multi-agent/...``) um a um, para a interface mostrar o progresso enquanto o supervisor trabalha e a revisão
+humana quando a execução pausa. O token do revisor (``REVIEWER_TOKEN``) só é enviado nas decisões.
 """
 
+import json
 import os
+from collections.abc import Iterable, Iterator
 
 import httpx
 
 DEFAULT_URL = os.getenv("BACKEND_URL", "http://localhost:8000")
 # Um turno do agente em CPU leva de 30 s a alguns minutos (agente + verificação + correção).
 TIMEOUT_S = float(os.getenv("BACKEND_TIMEOUT", "600"))
+REVIEWER_TOKEN = os.getenv("REVIEWER_TOKEN", "")
+CONFLICT_MESSAGES = {
+    "thread_busy": "Esta conversa já tem uma execução em andamento. Aguarde o fim antes de enviar outra pergunta.",
+    "pending_human_review": "Há uma revisão humana pendente nesta conversa: aprove, rejeite ou edite a resposta "
+                            "antes de perguntar de novo.",
+    "no_pending_review": "Não há revisão pendente nesta conversa (talvez outra pessoa já tenha decidido).",
+    "review_mismatch": "A revisão mudou desde que foi aberta. Atualize a página.",
+}
 
 
 class BackendError(RuntimeError):
@@ -57,6 +71,71 @@ class Backend:
 
     def ask(self, session_id: str, message: str) -> dict:
         return self._call("POST", f"/conversations/{session_id}/agent", json={"message": message})
+
+    # ------------------------------------------------------------------ Stage 3: supervisor multiagente
+
+    def _stream(self, path: str, body: dict, headers: dict | None = None) -> Iterator[dict]:
+        try:
+            with self.http.stream("POST", path, json=body, headers=headers or {}) as response:
+                if response.status_code >= 400:
+                    response.read()
+                    raise _error(response)
+                yield from parse_sse(response.iter_lines())
+        except httpx.TimeoutException as exc:
+            raise BackendError("A API demorou demais para responder. Tente de novo.") from exc
+        except httpx.TransportError as exc:
+            raise BackendError(f"API indisponível em {self.http.base_url}.") from exc
+
+    def stream_multi_agent(self, session_id: str, question: str) -> Iterator[dict]:
+        """Eventos do turno (run_started, agent_status, progress, intermediate_result, human_review_required,
+        error, final), na ordem em que a API envia."""
+        return self._stream(f"/multi-agent/threads/{session_id}/runs/stream", {"question": question})
+
+    def pending_review(self, session_id: str) -> dict | None:
+        try:
+            return self._call("GET", f"/multi-agent/threads/{session_id}/review")
+        except BackendError as exc:
+            if exc.status == 404:
+                return None
+            raise
+
+    def submit_review(self, session_id: str, review_id: str, action: str, edited_answer: str | None = None,
+                      comment: str | None = None, token: str | None = None) -> Iterator[dict]:
+        body = {"review_id": review_id, "action": action, "edited_answer": edited_answer, "comment": comment}
+        return self._stream(f"/multi-agent/threads/{session_id}/review", body,
+                            {"X-Reviewer-Token": token if token is not None else REVIEWER_TOKEN})
+
+
+def _error(response: httpx.Response) -> "BackendError":
+    try:
+        payload = response.json()
+    except ValueError:
+        payload = {"detail": response.text[:200]}
+    if response.status_code == 409:
+        return BackendError(CONFLICT_MESSAGES.get(payload.get("error"), payload.get("detail", "conflito")), 409)
+    if response.status_code in (401, 403):
+        return BackendError("Revisor não autorizado: configure REVIEWER_TOKEN na interface.", response.status_code)
+    if response.status_code == 404:
+        return BackendError("Conversa não encontrada.", 404)
+    return BackendError(f"Erro da API ({response.status_code}): {payload.get('detail')}", response.status_code)
+
+
+def parse_sse(lines: Iterable[str]) -> Iterator[dict]:
+    """Linhas ``event:``/``data:``/``id:`` → um dict por evento (o JSON de ``data`` com ``event`` e ``id``)."""
+    fields: dict[str, str] = {}
+    for line in lines:
+        if not line.strip():
+            if "data" in fields:
+                yield {"event": fields.get("event"), "id": fields.get("id"), **json.loads(fields["data"])}
+            fields = {}
+            continue
+        if line.startswith(":") or ":" not in line:
+            continue
+        key, value = line.split(":", 1)
+        value = value[1:] if value.startswith(" ") else value
+        fields[key] = fields[key] + "\n" + value if key == "data" and key in fields else value
+    if "data" in fields:
+        yield {"event": fields.get("event"), "id": fields.get("id"), **json.loads(fields["data"])}
 
 
 def verification_summary(verification: dict) -> dict:

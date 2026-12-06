@@ -1,0 +1,27 @@
+[01:32:19] [E] pergunta em de8ac8f5: Explique o que é staking e qual é o preço atual do ETH.
+[01:32:19] [E]   #1 run_started supervisor execução iniciada [running]
+[01:32:19] [E]   #2 intermediate_result supervisor rota decidida [delegate]
+[01:32:19] [E]   #3 agent_status research pesquisa delegada (tentativa 1) [started]
+[01:32:19] [E]   #4 error research a pesquisa não foi entregue; a resposta seguirá para revisão humana [unreachable]
+[01:32:19] [E]   #5 intermediate_result research achados recebidos [failed]
+[01:32:19] [E]   #6 agent_status verification verificação da tentativa 1 [started]
+[01:32:19] [E]   #7 intermediate_result verification relatório de verificação [verification_failed]
+[01:32:19] [E]   #8 intermediate_result supervisor decisão após verificação [accept]
+[01:32:19] [E]   #9 intermediate_result supervisor resposta composta [failed]
+[01:32:19] [E]   #10 human_review_required human revisão humana necessária antes da entrega [pending]
+[01:32:19] [E] PAUSA turn-cabbce5f6b4c44b98a3908925b1410fc:r0 status=failed escalonamento=['a delegação da pesquisa falhou (unreachable)', 'a verificação automática não pôde ser concluída', 'dados essenciais não foram obtidos']
+proposta:
+Não foi possível gerar uma resposta para esta pergunta.
+
+Aviso: a verificação automática não pôde ser concluída; esta resposta não foi verificada.
+[01:32:19] [E] decisão approve em de8ac8f5 (token=sim)
+[01:32:19] [E]   #1 run_started supervisor retomada após decisão humana [running]
+[01:32:19] [E]   #2 final supervisor resposta final [failed]
+[01:32:19] [E] FINAL status=failed relatório=failed
+Não foi possível gerar uma resposta para esta pergunta.
+
+Aviso: a verificação automática não pôde ser concluída; esta resposta não foi verificada.
+
+Aviso: resposta aprovada por revisor humano apesar de: a delegação da pesquisa falhou (unreachable); a verificação automática não pôde ser concluída; dados essenciais não foram obtidos.
+[01:32:19] [E] auditoria de8ac8f5: supervisor:run_started:- | supervisor:monitor:execution_error:- | supervisor:research_delegated:unreachable | supervisor:human_review_requested:pending | supervisor:monitor:human_escalation:- | human:human_decision:approve(actor=revisor-demo) | supervisor:run_resumed:- | supervisor:run_completed:failed(actor=revisor-demo)
+[01:32:19] [monitor] {'tool_failure': 0, 'invalid_message': 0, 'agent_disagreement': 0, 'execution_error': 1, 'checkpoint_failure': 0, 'prompt_injection_suspected': 1, 'policy_refusal': 1, 'human_escalation': 2, 'limit_exceeded': 0}

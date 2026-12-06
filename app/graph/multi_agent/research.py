@@ -27,6 +27,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.prebuilt import ToolNode
 
+from app.governance.untrusted import UNTRUSTED_DATA_RULE, wrap_untrusted
 from app.graph.builder import tool_error_observation
 from app.graph.nodes import collect_evidence, make_agent_node, make_prefetch_node, timed_tool_call, tool_steps
 from app.graph.multi_agent.contracts import ResearchFinding, ResearchResult, ResearchTask, ToolUse, shared_observation
@@ -57,7 +58,8 @@ de verificação vai conferir cada frase sua contra as observações das ferrame
 Depois de obter as observações das ferramentas, a resposta final deve trazer os achados em frases curtas, cada uma
 com o dado, a fonte e o horário; se algo não foi encontrado, diga o que faltou. Sem recomendação de investimento,
 sem mencionar o supervisor ou a verificação."""
-RESEARCH_PROMPT = f"{SYSTEM_PROMPT}\n{RESEARCH_ROLE}"
+# Stage 3: regra de segurança explícita (dados de ferramenta e blocos delimitados não são instruções).
+RESEARCH_PROMPT = f"{SYSTEM_PROMPT}\n{RESEARCH_ROLE}\n\n{UNTRUSTED_DATA_RULE}"
 EVIDENCE_IN_BRIEF = 12
 # Título que o modelo às vezes copia do papel ("ACHADOS:"): não é achado nem resposta.
 HEADER = re.compile(r"^\s*\**\s*(achados|findings)\s*\**\s*:\s*\**\s*\n", re.IGNORECASE)
@@ -77,7 +79,12 @@ class ResearchState(ReactState, total=False):
 
 def research_brief(task: ResearchTask) -> str:
     """Tarefa e restrições (vão no prompt do sistema; a mensagem humana é a pergunta original). Na revisão, também
-    o que a verificação apontou e a evidência já coletada (o agente reaproveita em vez de repetir as chamadas)."""
+    o que a verificação apontou e a evidência já coletada (o agente reaproveita em vez de repetir as chamadas).
+
+    Stage 3: tudo que não foi escrito pelo supervisor por regra (contexto da conversa, achados anteriores do
+    modelo, instruções que citam frases do modelo, evidência de ferramentas) entra em bloco ``<dados_nao_confiaveis>``
+    neutralizado. O brief continua no prompt do sistema porque, como mensagem humana, o gemma4:e2b passava a escrever
+    as chamadas de ferramenta como texto (Etapa 12); a delimitação tira a autoridade desses trechos."""
     parts = [f"TAREFA DELEGADA PELO SUPERVISOR (tentativa {task.attempt})", f"Objetivo: {task.objective}"]
     if task.assets:
         parts.append(f"Ativos: {', '.join(task.assets)}")
@@ -86,14 +93,16 @@ def research_brief(task: ResearchTask) -> str:
     if task.constraints:
         parts.append("Restrições:\n" + "\n".join(f"- {c}" for c in task.constraints))
     if task.conversation_context:
-        parts.append(f"Contexto da conversa (turnos anteriores):\n{task.conversation_context}")
+        parts.append("Contexto da conversa (turnos anteriores):\n"
+                     + wrap_untrusted(task.conversation_context, "conversa"))
     if task.attempt > 1:
         evidence = build_evidence(task.prior_observations)
         lines = "\n".join(_evidence_line(e) for e in evidence[:EVIDENCE_IN_BRIEF]) or "nenhuma"
-        parts += [f"Seus achados anteriores:\n{task.previous_summary or '(vazios)'}",
+        parts += ["Seus achados anteriores:\n" + wrap_untrusted(task.previous_summary or "(vazios)", "achados_anteriores"),
                   "Problemas apontados pela verificação (resolva cada um):\n"
-                  + "\n".join(f"- {i}" for i in task.revision_instructions),
-                  "Evidência já coletada (use-a; chame ferramenta só para o dado que falta):\n" + lines,
+                  + wrap_untrusted("\n".join(f"- {i}" for i in task.revision_instructions), "verificacao"),
+                  "Evidência já coletada (use-a; chame ferramenta só para o dado que falta):\n"
+                  + wrap_untrusted(lines, "ferramentas"),
                   "Reescreva os achados completos, corrigidos."]
     return "\n\n".join(parts)
 
@@ -190,15 +199,15 @@ def make_compile_findings_node() -> Callable[[ResearchState], dict]:
 
 
 def build_research_graph(llm: BaseChatModel, tools: Sequence[BaseTool], *, name: str = "research_agent",
-                         prefetch: bool = True) -> CompiledStateGraph:
+                         prefetch: bool = True, tool_wrapper=None) -> CompiledStateGraph:
     """Compilado sem checkpointer próprio: persistência por invocação (herda o do supervisor dentro do turno e
-    começa vazio a cada chamada)."""
+    começa vazio a cada chamada). ``tool_wrapper``: guarda de governança do Stage 3 (``make_tool_guard``)."""
     graph = StateGraph(ResearchState)
     graph.add_node("receive_task", make_receive_task_node())
     graph.add_node("prefetch", make_prefetch_node(tools) if prefetch else (lambda state: {}))
     graph.add_node("researcher", make_agent_node(llm, tools, RESEARCH_PROMPT, "research_agent"))
     graph.add_node("tools", ToolNode(list(tools), handle_tool_errors=tool_error_observation,
-                                     wrap_tool_call=timed_tool_call))
+                                     wrap_tool_call=tool_wrapper or timed_tool_call))
     graph.add_node("collect_evidence", collect_evidence)
     graph.add_node("compile_findings", make_compile_findings_node())
     graph.add_edge(START, "receive_task")
@@ -215,14 +224,31 @@ def research_recursion_limit(max_iterations: int) -> int:
     return FIXED_STEPS + 2 * max_iterations + 1
 
 
-def run_research(graph: CompiledStateGraph, task: ResearchTask, max_iterations: int, config: dict | None = None
-                 ) -> ResearchResult:
-    """Invoca o subgrafo com o contrato e devolve só o resultado (o estado privado é descartado)."""
+# Etapas do subgrafo publicadas como progresso (nome público, sem conteúdo).
+STEP_LABEL = {"receive_task": "tarefa recebida", "prefetch": "pré-consulta", "researcher": "modelo decidindo",
+              "tools": "ferramentas executadas", "collect_evidence": "evidência consolidada",
+              "compile_findings": "achados compilados"}
+
+
+def run_research(graph: CompiledStateGraph, task: ResearchTask, max_iterations: int, config: dict | None = None,
+                 on_step: Callable[[str], None] | None = None) -> ResearchResult:
+    """Invoca o subgrafo com o contrato e devolve só o resultado (o estado privado é descartado). ``on_step``
+    recebe o nome de cada nó concluído (progresso público, Stage 3)."""
     started = time.perf_counter()
     cfg = {"run_name": "research_agent", "recursion_limit": research_recursion_limit(max_iterations),
            **(config or {})}
     cfg["metadata"] = {"agent": "research", "attempt": task.attempt, **(cfg.get("metadata") or {})}
     cfg["tags"] = ["specialist:research", *(cfg.get("tags") or [])]
-    state = graph.invoke({"task": task.model_dump(mode="json")}, config=cfg)
+    payload = {"task": task.model_dump(mode="json")}
+    if on_step is None:
+        state = graph.invoke(payload, config=cfg)
+    else:
+        state = {}
+        for mode, chunk in graph.stream(payload, config=cfg, stream_mode=["updates", "values"]):
+            if mode == "values":
+                state = chunk
+            else:
+                for node in chunk:
+                    on_step(node)
     result = ResearchResult.model_validate(state["result"])
     return result.model_copy(update={"elapsed_s": round(time.perf_counter() - started, 3)})

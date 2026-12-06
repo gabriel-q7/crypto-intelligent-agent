@@ -6,15 +6,16 @@ Aplicação HTTP (FastAPI) com LangChain e Ollama para análise de criptoativos,
 
 | | Projeto 1 — LangChain (Fases 1 a 5) | Projeto 2 — LangGraph (Etapas 0 a 13) |
 |---|---|---|
-| O que é | O agente descrito abaixo: chain, ferramentas, memória, SQL/RAG, agente integrado verificado | Evolução do agente para `StateGraph` explícito, checkpointer, gestão de histórico e Reflexion × ReAct; Stage 2: supervisor hierárquico com agentes de pesquisa e verificação |
+| O que é | O agente descrito abaixo: chain, ferramentas, memória, SQL/RAG, agente integrado verificado | Evolução do agente para `StateGraph` explícito, checkpointer, gestão de histórico e Reflexion × ReAct; Stage 2: supervisor hierárquico com agentes de pesquisa e verificação; Stage 3: A2A, SSE, revisão humana, governança |
 | Código | `app/` (exceto `app/graph/`) | `app/graph/`, importando ferramentas, verificação e memória do projeto 1 |
 | Diário | [Report/projeto-1-langchain/](Report/projeto-1-langchain/) | [Report/projeto-2-langgraph/](Report/projeto-2-langgraph/) |
 | Documentação | [docs/](docs/) | [docs/projeto-2-langgraph/](docs/projeto-2-langgraph/) |
 | Relatório final | `docs/final-report.md` + PDF (`make report`) | `docs/projeto-2-langgraph/final-report.md` + PDF (Etapa 8) |
-| Status | Encerrado | Em andamento; Stage 2 na branch `feature/langgraph-multi-agent-supervisor` |
+| Status | Encerrado | Em andamento; Stages 2 e 3 na branch `feature/langgraph-multi-agent-supervisor` |
 
 Índice dos diários: [Report/README.md](Report/README.md). O restante deste README descreve o projeto 1 (a aplicação
-em uso); a seleção do grafo do projeto 2 pela API entra na Etapa 7.
+em uso); a seleção do grafo ReAct/Reflexion do projeto 2 pela API entra na Etapa 7. O supervisor multiagente já está
+exposto pelas rotas `/multi-agent/...` (Stage 3, abaixo).
 
 ### Projeto 2, Stage 2: composição multiagente
 
@@ -40,6 +41,38 @@ docker compose run --rm --no-deps app pytest tests/unit/test_multi_agent.py     
 docker compose run --rm app pytest -m "integration or network" tests/integration/test_multi_agent_live.py -v -s
                                                                                      # avaliação A/B/C real
 ```
+
+### Projeto 2, Stage 3: interoperabilidade, confiabilidade e governança
+
+```text
+Streamlit / cliente ──SSE──▶ API (:8000) /multi-agent/threads/{sessão}/runs/stream
+                              supervisor: plan → research ══A2A══▶ research-agent (:8001, serviço próprio)
+                                          → verification → compose → human_review (interrupt) ⇄ reverify_edit
+                     ◀──SSE── eventos públicos … final (CryptoReport)
+revisor ──X-Reviewer-Token──▶ POST /multi-agent/threads/{sessão}/review  (approve | reject | edit) → Command(resume)
+```
+
+- **A2A** (SDK oficial `a2a-sdk` 1.4.0): Agent Card, tarefas com `task_id`/`context_id`, status assíncrono, artefato
+  validado; falha de delegação escala para humano. **ACP não é implementado** (decisão registrada).
+- **Double-texting**: nova pergunta numa thread ativa ou com revisão pendente → 409; threads diferentes em paralelo.
+- **Governança**: allowlist de ferramentas por agente, limites e timeouts, defesa contra prompt injection, recusa de
+  pedidos de transação/carteira, monitores (`GET /multi-agent/monitor`) e auditoria
+  (`GET /multi-agent/threads/{sessão}/audit`).
+
+```bash
+export REVIEWER_TOKENS="revisor:<token>" REVIEWER_TOKEN="<token>"   # sem tokens, ninguém revisa (fail-closed)
+make up && make agent-card
+python3 scripts/stage3_demo.py --token <token>                       # demonstração real (evidência em docs/evidence/langgraph/)
+```
+
+Documentação: [a2a-interoperability.md](docs/projeto-2-langgraph/a2a-interoperability.md),
+[acp-exclusion.md](docs/projeto-2-langgraph/acp-exclusion.md),
+[streaming-structured-output.md](docs/projeto-2-langgraph/streaming-structured-output.md),
+[human-in-the-loop.md](docs/projeto-2-langgraph/human-in-the-loop.md),
+[concurrency-policy.md](docs/projeto-2-langgraph/concurrency-policy.md),
+[security-governance.md](docs/projeto-2-langgraph/security-governance.md),
+[risk-assessment.md](docs/projeto-2-langgraph/risk-assessment.md); relatório
+[interoperability-governance-final-report.md](docs/projeto-2-langgraph/interoperability-governance-final-report.md).
 
 ## Projeto 1: o que a aplicação faz
 
@@ -72,7 +105,9 @@ app/
   verification/      Fase 5: afirmações, evidência, NLI, coerência lógica, política de correção
   evaluation/        Fase 5: alvo, avaliadores (resposta e trajetória) e runner LangSmith
   graph/             projeto 2: StateGraph ReAct e Reflexion, checkpointer, gestão do histórico
-    multi_agent/     projeto 2, Stage 2: supervisor, agentes de pesquisa e verificação, contratos
+    multi_agent/     projeto 2, Stage 2: supervisor, agentes de pesquisa e verificação, contratos; Stage 3: HITL, eventos, serviço
+  a2a/               projeto 2, Stage 3: Agent Card, servidor e cliente A2A do Research Agent
+  governance/        projeto 2, Stage 3: políticas, injeção, monitor, auditoria, concorrência, autorização
 ui/                  Fase 5: interface Streamlit (só consome a API)
 evaluation/          dataset de avaliação versionado (phase5_dataset.json)
   memory/            memória de conversa limitada
@@ -147,6 +182,11 @@ make clean-data CONFIRM=yes   # apaga conversas, memórias, snapshots e coleçã
 | `GET /market-data/snapshots` | 4 | Snapshots armazenados (`symbol`, `limit`) |
 | `POST /market-data/query` | 4 | Text-to-Query: pergunta → SQL validado → linhas reais, com SQL, parâmetros e status |
 | `POST /conversations/{id}/agent` | 5 | Agente integrado: ferramentas (API/SQL/RAG/cálculo), histórico persistente, verificação e até 1 correção; `include_trace` devolve as saídas das ferramentas |
+| `POST /multi-agent/threads/{id}/runs/stream` | P2 S3 | Supervisor multiagente (A2A + revisão humana) em SSE; 409 se a thread estiver ativa ou com revisão pendente |
+| `GET /multi-agent/threads/{id}/review` | P2 S3 | Revisão humana pendente (404 se não houver) |
+| `POST /multi-agent/threads/{id}/review` | P2 S3 | Decisão do revisor (`X-Reviewer-Token`): `approve`, `reject`, `edit`; SSE da execução retomada |
+| `GET /multi-agent/threads/{id}/audit` | P2 S3 | Trilha de auditoria da thread |
+| `GET /multi-agent/monitor` | P2 S3 | Contadores dos monitores e threads ativas |
 | `POST /knowledge/retrieve` | 4 | Retrieval Agent: busca com Query Rewriting (`mode`: `auto`, `always`, `never`) e os dois rankings |
 
 Exemplos:

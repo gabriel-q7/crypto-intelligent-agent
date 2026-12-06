@@ -15,14 +15,15 @@ recebe um resultado, os dois validados aqui.
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 SourceKind = Literal["api", "history", "sql", "rag"]
 Route = Literal["direct", "delegate"]
 
 # Chaves da observação que podem sair do agente de pesquisa. O resto (ex.: ``retrieval``: consultas reescritas,
-# distâncias, decisão do Retrieval Agent) é contexto de recuperação privado do especialista.
-SHARED_OBSERVATION_KEYS = ("ok", "tool", "data", "source", "error")
+# distâncias, decisão do Retrieval Agent) é contexto de recuperação privado do especialista. ``security`` (Stage 3)
+# é a marca de suspeita de prompt injection posta pela guarda de ferramentas: precisa chegar ao supervisor.
+SHARED_OBSERVATION_KEYS = ("ok", "tool", "data", "source", "error", "security")
 
 
 def shared_observation(observation: dict) -> dict:
@@ -32,6 +33,8 @@ def shared_observation(observation: dict) -> dict:
 
 class ToolUse(BaseModel):
     """Resumo de uma chamada de ferramenta (sem argumentos nem saída: esses ficam no estado privado)."""
+
+    model_config = ConfigDict(extra="forbid")
 
     tool: str
     category: str
@@ -50,6 +53,9 @@ class Plan(BaseModel):
 
 
 class ResearchTask(BaseModel):
+    # Stage 3: o contrato cruza processos (A2A); campo desconhecido é erro de esquema, não é ignorado.
+    model_config = ConfigDict(extra="forbid")
+
     query: str = Field(description="Pergunta original do usuário, sem resumo.")
     objective: str
     constraints: list[str] = []
@@ -64,6 +70,8 @@ class ResearchTask(BaseModel):
 
 
 class ResearchFinding(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     id: str
     text: str
     kind: Literal["numeric", "conceptual", "conclusion"]
@@ -71,6 +79,8 @@ class ResearchFinding(BaseModel):
 
 
 class ResearchResult(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     attempt: int
     summary: str = Field(description="Achados redigidos pelo agente de pesquisa (texto entregável).")
     findings: list[ResearchFinding] = []
@@ -140,9 +150,12 @@ class VerificationReport(BaseModel):
 
 class ProtocolEvent(BaseModel):
     step: int
-    sender: Literal["supervisor", "research", "verification", "single_agent"]
-    receiver: Literal["supervisor", "research", "verification", "single_agent", "user"]
+    sender: Literal["supervisor", "research", "verification", "single_agent", "human"]
+    receiver: Literal["supervisor", "research", "verification", "single_agent", "user", "human"]
+    # Stage 3: mensagens A2A (tarefa remota) e da revisão humana.
     message: Literal["route", "research_task", "research_result", "verification_task", "verification_report",
-                     "revision_request", "single_agent_task", "single_agent_result", "final_response"]
+                     "revision_request", "single_agent_task", "single_agent_result", "final_response",
+                     "a2a_task_submitted", "a2a_task_status", "a2a_artifact", "a2a_task_failed",
+                     "human_review_request", "human_decision", "edit_verification", "policy_refusal"]
     attempt: int = 1
     summary: str

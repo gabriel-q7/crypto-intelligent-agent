@@ -8,10 +8,10 @@ diário nem o relatório dele.
 |---|---|---|
 | **Pasta do diário** | [projeto-1-langchain/](projeto-1-langchain/) | [projeto-2-langgraph/](projeto-2-langgraph/) |
 | **Unidade** | Fase (`fase-NN-*.md`, Fases 1 a 5) | Etapa (`etapa-NN-*.md`, Etapas 0 a 13) |
-| **Objetivo** | Agente de análise de criptoativos: chain estruturada → agente com ferramentas → memória → SQL/RAG → agente integrado com verificação e avaliação | Evoluir o agente para `StateGraph` explícito com checkpointer, gestão de histórico e uma segunda arquitetura de raciocínio (Reflexion), comparada ao ReAct; Stage 2 (Etapas 9 a 13): supervisor hierárquico com agentes de pesquisa e verificação |
+| **Objetivo** | Agente de análise de criptoativos: chain estruturada → agente com ferramentas → memória → SQL/RAG → agente integrado com verificação e avaliação | Evoluir o agente para `StateGraph` explícito com checkpointer, gestão de histórico e uma segunda arquitetura de raciocínio (Reflexion), comparada ao ReAct; Stage 2 (Etapas 9 a 13): supervisor hierárquico com agentes de pesquisa e verificação; Stage 3 (Etapas 14 a 19): A2A, streaming SSE, revisão humana, concorrência e governança |
 | **Orquestração** | `create_agent` (grafo pronto do LangChain 1.x) + `IntegratedAgentService` | `StateGraph` com nós e arestas declarados (`app/graph/`) |
 | **Estado da conversa** | SQLite de conversas + Mem0 | O mesmo, mais checkpoints do grafo por thread (`data/langgraph_checkpoints.sqlite3`) |
-| **Branch** | `main` | `feature/langgraph-stategraph-agent` (base: commit `0f9e5a6`); Stage 2: `feature/langgraph-multi-agent-supervisor` (base: `667742c`) |
+| **Branch** | `main` | `feature/langgraph-stategraph-agent` (base: commit `0f9e5a6`); Stages 2 e 3: `feature/langgraph-multi-agent-supervisor` (base: `667742c`) |
 | **Docs de referência** | [../docs/](../docs/) (arquivos na raiz de `docs/`) | [../docs/projeto-2-langgraph/](../docs/projeto-2-langgraph/) |
 | **Evidências** | `docs/evidence/{phase-4,phase-5,final,langsmith}/`, `benchmarks/results/` | `docs/evidence/langgraph/` |
 | **Relatório final** | `docs/final-report.md` + PDF (`make report`, capítulos em `projeto-1-langchain/relatorio-final/`) | `docs/projeto-2-langgraph/final-report.md` + PDF (Etapa 8, capítulos em `projeto-2-langgraph/relatorio-final/`) |

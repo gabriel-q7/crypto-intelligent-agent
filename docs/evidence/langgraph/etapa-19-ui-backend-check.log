@@ -1,0 +1,4 @@
+eventos: [('run_started', 'running'), ('final', 'refused')]
+relatório: unavailable
+revisão pendente: None
+decisão com token errado: 403 Revisor não autorizado: configure REVIEWER_TOKEN na interface.

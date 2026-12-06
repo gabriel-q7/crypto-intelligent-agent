@@ -33,6 +33,13 @@ em `docs/evidence/langgraph/`.
 | 11 — Supervisor, protocolo e estado compartilhado × privado | [etapa-11-supervisor-protocolo.md](etapa-11-supervisor-protocolo.md) | Concluída em 2026-11-28 |
 | 12 — Avaliação do impacto da coordenação (A/B/C) | [etapa-12-avaliacao-coordenacao.md](etapa-12-avaliacao-coordenacao.md) | Concluída em 2026-11-29 |
 | 13 — Documentação e relatório final do Stage 2 | [etapa-13-documentacao-relatorio.md](etapa-13-documentacao-relatorio.md) | Concluída em 2026-11-29 |
+| **Stage 3 — interoperabilidade, confiabilidade e governança** (mesma branch) | | |
+| 14 — Research Agent como serviço A2A (e exclusão do ACP) | [etapa-14-a2a-research-agent.md](etapa-14-a2a-research-agent.md) | Concluída em 2026-12-04 |
+| 15 — Eventos estruturados, SSE e `CryptoReport` | [etapa-15-streaming-saida-estruturada.md](etapa-15-streaming-saida-estruturada.md) | Concluída em 2026-12-04 |
+| 16 — Human-in-the-loop | [etapa-16-human-in-the-loop.md](etapa-16-human-in-the-loop.md) | Concluída em 2026-12-04 |
+| 17 — Concorrência e double-texting | [etapa-17-concorrencia-double-texting.md](etapa-17-concorrencia-double-texting.md) | Concluída em 2026-12-04 |
+| 18 — Segurança, governança, monitores, auditoria e riscos | [etapa-18-seguranca-governanca-riscos.md](etapa-18-seguranca-governanca-riscos.md) | Concluída em 2026-12-04 |
+| 19 — Demonstração real, documentação e relatório final do Stage 3 | [etapa-19-demonstracao-documentacao-relatorio.md](etapa-19-demonstracao-documentacao-relatorio.md) | Concluída em 2026-12-04 |
 
 ## Convenções
 

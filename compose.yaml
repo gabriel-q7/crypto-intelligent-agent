@@ -29,6 +29,7 @@ services:
 
   app:
     build: .
+    image: crypto-intelligent-agent-app
     env_file:
       - path: .env
         required: false
@@ -44,6 +45,12 @@ services:
       ANONYMIZED_TELEMETRY: "False"
       # Fase 3: telemetria do Mem0 desligada (posthog).
       MEM0_TELEMETRY: "False"
+      # Stage 3: supervisor delega a pesquisa ao serviço research-agent pelo protocolo A2A.
+      RESEARCH_TRANSPORT: ${RESEARCH_TRANSPORT:-a2a}
+      RESEARCH_A2A_URL: http://research-agent:8001
+      REVIEWER_TOKENS: ${REVIEWER_TOKENS:-}
+      HITL_MODE: ${HITL_MODE:-always}
+      OTEL_INSTRUMENTATION_A2A_SDK_ENABLED: "false"
     volumes:
       # Resultados de benchmark persistidos no host.
       - ./benchmarks/results:/app/benchmarks/results
@@ -60,6 +67,42 @@ services:
     depends_on:
       ollama-pull:
         condition: service_completed_successfully
+      # Sem o research-agent a API sobe; a delegação falha de forma tipada e vai para revisão humana.
+      research-agent:
+        condition: service_started
+
+  # Stage 3: Research Agent como agente A2A em processo próprio (mesma imagem, ferramentas só de leitura).
+  # Agent Card: http://localhost:8001/.well-known/agent-card.json
+  research-agent:
+    build: .
+    image: crypto-intelligent-agent-app
+    command: ["uvicorn", "--factory", "app.a2a.server:create_app", "--host", "0.0.0.0", "--port", "8001"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      OLLAMA_BASE_URL: http://ollama:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-gemma4:e2b}
+      OLLAMA_REASONING: ${OLLAMA_REASONING-false}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-nomic-embed-text}
+      ANONYMIZED_TELEMETRY: "False"
+      MEM0_TELEMETRY: "False"
+      RESEARCH_A2A_PUBLIC_URL: http://research-agent:8001/
+      OTEL_INSTRUMENTATION_A2A_SDK_ENABLED: "false"
+    volumes:
+      # Snapshots (SQLite somente leitura), coleção Chroma e trilha de auditoria compartilhada.
+      - ./data:/app/data
+    ports:
+      - "${RESEARCH_AGENT_HOST_PORT:-8001}:8001"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health', timeout=5)"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+    restart: unless-stopped
+    depends_on:
+      ollama-pull:
+        condition: service_completed_successfully
 
   # Fase 5: interface Streamlit. Só consome a API (BACKEND_URL); nenhuma lógica de agente.
   ui:
@@ -67,6 +110,8 @@ services:
     environment:
       BACKEND_URL: http://app:8000
       BACKEND_TIMEOUT: ${BACKEND_TIMEOUT:-600}
+      # Stage 3: token do revisor humano (precisa estar em REVIEWER_TOKENS da API)
+      REVIEWER_TOKEN: ${REVIEWER_TOKEN:-}
     ports:
       - "${UI_HOST_PORT:-8501}:8501"
     restart: unless-stopped

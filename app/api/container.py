@@ -2,6 +2,7 @@
 
 import threading
 from collections import OrderedDict
+from typing import TYPE_CHECKING
 from dataclasses import dataclass, field
 
 from langchain_core.language_models import BaseChatModel, BaseLanguageModel
@@ -12,12 +13,16 @@ from app.agents.runner import CryptoAgent
 from app.config import (
     AgentSettings,
     ConversationSettings,
+    GovernanceSettings,
+    GraphSettings,
     KnowledgeSettings,
     MarketDataSettings,
     RetrievalSettings,
     Settings,
     get_agent_settings,
     get_conversation_settings,
+    get_governance_settings,
+    get_graph_settings,
     get_knowledge_settings,
     get_market_data_settings,
     get_retrieval_settings,
@@ -41,6 +46,9 @@ from app.retrieval.rewriter import QueryRewriter
 from app.services.llm import build_llm
 from app.tools.coinpaprika import CoinPaprikaClient
 from app.verification.service import VerificationService
+
+if TYPE_CHECKING:
+    from app.graph.multi_agent.service import MultiAgentService
 
 
 class SessionStore:
@@ -98,6 +106,13 @@ class AppContainer:
     tool_llm: BaseChatModel | None = None
     integrated: IntegratedAgentService | None = None
     _routers: dict[bool, Runnable] = field(default_factory=dict)
+    # Stage 3: supervisor multiagente (criado no primeiro uso: abre o checkpointer e compila os grafos).
+    governance_settings: GovernanceSettings = field(default_factory=get_governance_settings)
+    graph_settings: GraphSettings = field(default_factory=get_graph_settings)
+    multi_agent: "MultiAgentService | None" = None
+    tools: list | None = None
+    _checkpointer: object | None = None
+    _multi_agent_lock: threading.Lock = field(default_factory=threading.Lock)
 
     def __post_init__(self) -> None:
         self.llm = self.llm or build_llm(self.settings)
@@ -120,11 +135,12 @@ class AppContainer:
             self.knowledge.index, QueryRewriter(self.llm), self.retrieval_settings
         )
 
+        self.tools = self.tools or structured_tools(build_agent_tools(
+            self.coinpaprika, self.knowledge, self.retrieval, self.text_to_query, profile=True))
         if self.integrated is None:
             verification = get_verification_settings()
             self.tool_llm = self.tool_llm or build_llm(self.settings, json_mode=False)
-            tools = structured_tools(build_agent_tools(self.coinpaprika, self.knowledge, self.retrieval, self.text_to_query,
-                                                       profile=True))
+            tools = self.tools
             self.integrated = IntegratedAgentService(
                 build_integrated_agent(self.tool_llm, tools),
                 VerificationService(self.llm, verification.coherence_llm, verification.evidence_per_claim),
@@ -149,6 +165,31 @@ class AppContainer:
             self._routers[legacy] = build_router(self.llm, self.coinpaprika, self.knowledge, legacy)
         return self._routers[legacy]
 
+    def multi_agent_service(self) -> "MultiAgentService":
+        """Supervisor do Stage 3 (checkpointer SQLite, revisão humana, A2A conforme a configuração)."""
+        with self._multi_agent_lock:
+            if self.multi_agent is None:
+                from app.governance.audit import AuditLog
+                from app.graph.checkpointer import open_checkpointer
+                from app.graph.multi_agent.service import build_multi_agent_service
+
+                verification = get_verification_settings()
+                self.tool_llm = self.tool_llm or build_llm(self.settings, json_mode=False)
+                self._checkpointer = open_checkpointer(project_path(self.graph_settings.checkpoint_db_path))
+                self.multi_agent = build_multi_agent_service(
+                    tool_llm=self.tool_llm,
+                    verifier=VerificationService(self.llm, verification.coherence_llm,
+                                                 verification.evidence_per_claim),
+                    tools=self.tools, store=self.conversation_store, checkpointer=self._checkpointer,
+                    governance=self.governance_settings, graph_settings=self.graph_settings,
+                    audit=AuditLog(project_path(self.governance_settings.audit_db_path)),
+                    max_iterations=self.agent_settings.max_iterations, model_name=self.settings.ollama_model)
+            return self.multi_agent
+
     def close(self) -> None:
         self.conversation.close()
         self.coinpaprika.close()
+        if self._checkpointer is not None:
+            from app.graph.checkpointer import close_checkpointer
+
+            close_checkpointer(self._checkpointer)

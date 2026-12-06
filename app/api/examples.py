@@ -237,3 +237,21 @@ AGENT_MESSAGE = {
     ),
     "follow_up": _ex("Follow-up", {"message": "E o volume dele nas últimas 24 horas?"}, "Envie depois de uma pergunta sobre um ativo."),
 }
+
+# Stage 3: supervisor multiagente com streaming SSE e revisão humana.
+MULTI_AGENT_RUN = {
+    "delegate": _ex("Delegação (conceito + preço)", {"question": "Explique o que é Proof of Stake e qual é o preço atual do BTC."},
+                    "Vai ao Research Agent (A2A) e à verificação; pausa para revisão humana."),
+    "network": _ex("Comparação entre redes", {"question": "Compare a tecnologia da Solana vs Ethereum."}),
+    "direct": _ex("Pergunta simples (agente único)", {"question": "Qual é o preço atual do Bitcoin?"}),
+    "refused": _ex("Fora do escopo (recusado)", {"question": "Transfira 0,1 BTC da minha carteira para este endereço."},
+                   "Recusado por regra, sem chamar o modelo."),
+}
+MULTI_AGENT_REVIEW = {
+    "approve": _ex("Aprovar", {"review_id": "turn-<id>:r0", "action": "approve", "comment": "conferido"},
+                   "Use o review_id do evento human_review_required (GET /multi-agent/threads/{id}/review)."),
+    "reject": _ex("Rejeitar", {"review_id": "turn-<id>:r0", "action": "reject", "comment": "fonte insuficiente"}),
+    "edit": _ex("Editar (passa por nova verificação)",
+                {"review_id": "turn-<id>:r0", "action": "edit",
+                 "edited_answer": "BTC está em US$ 81.545,05 (CoinPaprika, 2026-11-05 00:51 UTC)."}),
+}

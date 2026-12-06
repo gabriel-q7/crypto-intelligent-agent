@@ -129,3 +129,24 @@ Testes: `test_research_keeps_retrieval_context_private`, `test_shared_state_has_
 `test_delegation_verification_and_one_revision_change_the_final_answer` (sequência e numeração do protocolo),
 `test_revision_limit_is_one_and_unresolved_issues_are_communicated` em
 [tests/unit/test_multi_agent.py](../../tests/unit/test_multi_agent.py).
+
+## Stage 3: A2A e decisão humana no protocolo
+
+Novas mensagens no registro do protocolo (`ProtocolEvent.message`), na ordem em que aparecem num turno delegado com
+transporte A2A e revisão humana:
+
+| Mensagem | De → para | Conteúdo |
+|---|---|---|
+| `a2a_task_submitted` | supervisor → research | `task_id`, `context_id`, skill |
+| `a2a_task_status` | research → supervisor | estado A2A (`working`, ...) e texto público |
+| `a2a_artifact` | research → supervisor | artefato `research-result` validado |
+| `a2a_task_failed` | research → supervisor | tipo da falha de delegação |
+| `human_review_request` | supervisor → human | `review_id`, status, escalonamento |
+| `human_decision` | human → supervisor | ação, revisor |
+| `edit_verification` | verification → supervisor | resultado da nova verificação da edição |
+| `policy_refusal` | supervisor → human | pedido fora do escopo |
+
+`ResearchTask`, `ResearchFinding`, `ResearchResult` e `ToolUse` passaram a usar `extra="forbid"`: o contrato é o
+mesmo dentro do processo e no fio A2A ([a2a-interoperability.md](a2a-interoperability.md)). O campo `security` da
+observação (resultado da varredura de injeção) passou a circular no estado compartilhado, porque a verificação e o
+revisor precisam saber que a evidência continha conteúdo suspeito.

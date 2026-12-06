@@ -16,6 +16,14 @@ Referência do sistema do **projeto 2** como ele é agora. A narrativa do que ac
 | [multi-agent-evaluation.md](multi-agent-evaluation.md) | Stage 2: método e resultados das configurações A/B/C | 12 |
 | [multi-agent-evidence.md](multi-agent-evidence.md) | Stage 2: índice das evidências (logs, JSONL, traces, testes) | 12 |
 | [multi-agent-evolution-final-report.md](multi-agent-evolution-final-report.md) | Stage 2: relatório final | 13 |
+| [a2a-interoperability.md](a2a-interoperability.md) | Stage 3: Agent Card, mensagens, ciclo de vida da tarefa A2A, falhas | 14 |
+| [acp-exclusion.md](acp-exclusion.md) | Stage 3: decisão de não implementar ACP | 14 |
+| [streaming-structured-output.md](streaming-structured-output.md) | Stage 3: eventos de execução, SSE, `CryptoReport`, UI | 15 |
+| [human-in-the-loop.md](human-in-the-loop.md) | Stage 3: `interrupt()`, aprovar/rejeitar/editar, autorização do revisor | 16 |
+| [concurrency-policy.md](concurrency-policy.md) | Stage 3: double-texting (409) e threads concorrentes | 17 |
+| [security-governance.md](security-governance.md) | Stage 3: menor privilégio, guardas, injeção, monitores, fallbacks, auditoria | 18 |
+| [risk-assessment.md](risk-assessment.md) | Stage 3: autonomia × controle humano, engano entre agentes, accountability | 18 |
+| [interoperability-governance-final-report.md](interoperability-governance-final-report.md) | Stage 3: relatório final | 19 |
 
 - Código: [app/graph/](../../app/graph/).
 - Evidências das execuções reais: [docs/evidence/langgraph/](../evidence/langgraph/).

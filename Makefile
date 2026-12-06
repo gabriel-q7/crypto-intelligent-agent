@@ -18,7 +18,8 @@ export
 .PHONY: help env build up down restart logs ps shell pull-models \
         ingest health check-api docs market-ingest market-coverage \
         test test-network test-integration test-all \
-        benchmark benchmark-compare clean-data ui ui-logs eval-upload eval eval-local report
+        benchmark benchmark-compare clean-data ui ui-logs eval-upload eval eval-local report \
+        research-agent research-agent-logs agent-card stage3-demo
 
 ## ---------------------------------------------------------------- ambiente
 
@@ -81,6 +82,20 @@ market-ingest: ## Coleta snapshots reais da CoinPaprika para o banco SQLite (Fas
 
 market-coverage: ## Cobertura do banco de snapshots (ativos, quantidade, janela de tempo)
 	curl -sf $(API_URL)/market-data/coverage | python3 -m json.tool
+
+## ---------------------------------------------------------------- Stage 3 (A2A, revisão humana)
+
+research-agent: ## Sobe (ou reconstrói) o Research Agent A2A (:8001)
+	$(COMPOSE) up -d --build research-agent
+
+research-agent-logs: ## Acompanha os logs do Research Agent
+	$(COMPOSE) logs -f research-agent
+
+agent-card: ## Mostra o Agent Card publicado pelo Research Agent
+	@curl -s http://localhost:$(or $(RESEARCH_AGENT_HOST_PORT),8001)/.well-known/agent-card.json | python3 -m json.tool
+
+stage3-demo: ## Demonstração real do Stage 3 contra a API em execução (evidências em docs/evidence/langgraph/)
+	python3 scripts/stage3_demo.py --api $(API_URL) $(ARGS)
 
 ## ---------------------------------------------------------------- testes
 

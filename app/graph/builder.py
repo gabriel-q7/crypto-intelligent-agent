@@ -63,11 +63,13 @@ def build_react_graph(
     checkpointer: BaseCheckpointSaver | None = None,
     system_prompt: str = SYSTEM_PROMPT,
     name: str = "react_graph",
+    tool_wrapper=None,
 ) -> CompiledStateGraph:
+    """``tool_wrapper``: ``wrap_tool_call`` do ``ToolNode`` (Stage 3: guarda de governança); padrão mede latência."""
     graph = StateGraph(ReactState)
     graph.add_node("agent", make_agent_node(llm, tools, system_prompt))
     graph.add_node("tools", ToolNode(list(tools), handle_tool_errors=tool_error_observation,
-                                     wrap_tool_call=timed_tool_call))
+                                     wrap_tool_call=tool_wrapper or timed_tool_call))
     graph.add_node("collect_evidence", collect_evidence)
     graph.add_node("finalize", finalize)
     graph.add_node("manage_history", make_history_node(history_max_tokens, memory))

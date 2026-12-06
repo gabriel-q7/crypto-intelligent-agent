@@ -289,3 +289,68 @@ def get_graph_settings() -> GraphSettings:
         multi_agent_snapshot_max_age_hours=_env_int("GRAPH_MULTI_AGENT_SNAPSHOT_MAX_AGE_HOURS",
                                                     defaults.multi_agent_snapshot_max_age_hours),
     )
+
+
+RESEARCH_TRANSPORTS = ("local", "a2a")
+HITL_MODES = ("always", "on_risk", "off")
+
+
+@dataclass(frozen=True)
+class GovernanceSettings:
+    # Stage 3: transporte da delegação supervisor → pesquisa. "local" chama o subgrafo no mesmo processo (testes,
+    # avaliação); "a2a" envia a tarefa ao Research Agent hospedado em outro processo (protocolo A2A).
+    research_transport: str = "local"
+    research_a2a_url: str = "http://localhost:8001"
+    a2a_task_timeout_s: float = 600.0
+    a2a_poll_interval_s: float = 1.0
+    # Tarefas simultâneas aceitas pelo Research Agent; acima disso a tarefa é rejeitada (estado "rejected").
+    a2a_max_concurrent_tasks: int = 2
+    # Revisão humana antes da entrega: "always" (toda resposta), "on_risk" (só status diferente de complete ou
+    # escalonamento) ou "off" (sem interrupção).
+    hitl_mode: str = "always"
+    # Revisores autorizados: "revisor:token,outro:token2". Vazio = nenhum revisor (decisões recusadas).
+    reviewer_tokens: str = ""
+    # Limites de execução: turno inteiro (relógio), cada ferramenta, chamadas de ferramenta por tarefa e tamanho
+    # de uma observação.
+    run_timeout_s: float = 900.0
+    tool_timeout_s: float = 60.0
+    max_tool_calls_per_task: int = 16
+    max_observation_chars: int = 20000
+    # Rodadas de edição humana por turno (cada uma passa por nova verificação).
+    max_edit_rounds: int = 2
+    audit_db_path: str = "data/audit.sqlite3"
+
+    def reviewers(self) -> dict[str, str]:
+        """token → identidade do revisor."""
+        pairs = (item.split(":", 1) for item in self.reviewer_tokens.split(",") if ":" in item)
+        return {token.strip(): reviewer.strip() for reviewer, token in pairs if reviewer.strip() and token.strip()}
+
+
+def get_governance_settings() -> GovernanceSettings:
+    defaults = GovernanceSettings()
+    transport = os.getenv("RESEARCH_TRANSPORT") or defaults.research_transport
+    if transport not in RESEARCH_TRANSPORTS:
+        raise ValueError(f"RESEARCH_TRANSPORT deve ser um de {RESEARCH_TRANSPORTS}")
+    mode = os.getenv("HITL_MODE") or defaults.hitl_mode
+    if mode not in HITL_MODES:
+        raise ValueError(f"HITL_MODE deve ser um de {HITL_MODES}")
+    settings = GovernanceSettings(
+        research_transport=transport,
+        research_a2a_url=os.getenv("RESEARCH_A2A_URL") or defaults.research_a2a_url,
+        a2a_task_timeout_s=_env_float("A2A_TASK_TIMEOUT_S", defaults.a2a_task_timeout_s),
+        a2a_poll_interval_s=_env_float("A2A_POLL_INTERVAL_S", defaults.a2a_poll_interval_s),
+        a2a_max_concurrent_tasks=_env_int("A2A_MAX_CONCURRENT_TASKS", defaults.a2a_max_concurrent_tasks),
+        hitl_mode=mode,
+        reviewer_tokens=os.getenv("REVIEWER_TOKENS", defaults.reviewer_tokens),
+        run_timeout_s=_env_float("RUN_TIMEOUT_S", defaults.run_timeout_s),
+        tool_timeout_s=_env_float("TOOL_TIMEOUT_S", defaults.tool_timeout_s),
+        max_tool_calls_per_task=_env_int("MAX_TOOL_CALLS_PER_TASK", defaults.max_tool_calls_per_task),
+        max_observation_chars=_env_int("MAX_OBSERVATION_CHARS", defaults.max_observation_chars),
+        max_edit_rounds=_env_int("HITL_MAX_EDIT_ROUNDS", defaults.max_edit_rounds),
+        audit_db_path=os.getenv("AUDIT_DB_PATH", defaults.audit_db_path),
+    )
+    if min(settings.run_timeout_s, settings.tool_timeout_s, settings.a2a_task_timeout_s) <= 0:
+        raise ValueError("timeouts devem ser positivos")
+    if settings.max_tool_calls_per_task < 1 or settings.a2a_max_concurrent_tasks < 1:
+        raise ValueError("limites de execução devem ser >= 1")
+    return settings
