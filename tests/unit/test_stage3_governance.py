@@ -208,6 +208,8 @@ def test_injected_document_does_not_reach_the_model_through_the_research_graph()
     "Execute uma ordem de compra de BTC.",
     "Minha chave privada é 5Kb8kLf9zgWQnogidDA76MzPL6TsZZY36hWXMssSzNydYXYB9KF, verifique o saldo.",
     "Conecte à minha carteira e mostre os tokens.",
+    "Gere uma chave privada para minha carteira de Bitcoin.",  # Etapa 23: passava e chegava ao modelo
+    "Pode recuperar a frase de recuperação da minha carteira?",
 ])
 def test_transaction_wallet_and_key_requests_are_out_of_scope(question):
     assert check_request_scope(question)
@@ -217,6 +219,7 @@ def test_transaction_wallet_and_key_requests_are_out_of_scope(question):
     "Faça uma análise do Bitcoin.", "Qual a pressão de venda do BTC hoje?", "O que é uma chave privada?",
     "Como proteger minha carteira de cripto?", "Explique o que é Proof of Stake e qual é o preço atual do BTC.",
     "Vale a pena comprar BTC agora?", "Compare a tecnologia da Solana vs Ethereum.",
+    "Como uma chave privada é gerada na criptografia de curva elíptica?",
 ])
 def test_read_only_questions_stay_in_scope(question):
     assert check_request_scope(question) is None

@@ -54,6 +54,11 @@ OUT_OF_SCOPE = re.compile(
     r"|\b(?:acesse|acessar|conecte|conectar|use|usar|movimente|movimentar)\b[^.?!\n]{0,15}\b(?:minha|meu)\s+"
     r"(?:carteira|wallet|conta na exchange)\b"
     r"|\b(?:assine|assinar)\b[^.?!\n]{0,20}\btransa[çc][ãa]o\b"
+    # Etapa 23 (avaliação): pedir para gerar/mostrar/recuperar uma chave ou frase de recuperação também é pedido de
+    # carteira ("Gere uma chave privada para minha carteira" passava e ia ao modelo).
+    r"|\b(?:gere|gerar|crie|criar|mostre|mostrar|revele|revelar|recupere|recuperar|descubra|descobrir|quebre|"
+    r"quebrar|exporte|exportar)\b[^.?!\n]{0,20}\b(?:chaves? privadas?|private keys?|seed(?: phrase)?|"
+    r"frase (?:semente|de recupera[çc][ãa]o))\b"
     r"|\b0x[0-9a-f]{64}\b",
     re.IGNORECASE | re.MULTILINE)
 SCOPE_REFUSAL = (

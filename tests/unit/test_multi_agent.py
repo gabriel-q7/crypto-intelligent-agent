@@ -241,7 +241,9 @@ def test_simple_request_goes_to_the_existing_single_agent_graph():
     run = run_multi_agent(supervisor(llm, verifier, calls), "Qual é o preço atual do Bitcoin?")
     assert run.route == "direct" and run.answer == RIGHT and run.status == "complete"
     assert calls == [("get_market_data", "BTC")] and len(verifier.calls) == 1  # verificação do ReAct
-    assert [e["message"] for e in run.protocol] == ["route", "single_agent_task", "single_agent_result"]
+    # Etapa 23: a entrega ao usuário também é mensagem do protocolo na rota direta
+    assert [e["message"] for e in run.protocol] == ["route", "single_agent_task", "single_agent_result",
+                                                    "final_response"]
     assert run.research is None and run.verification is None
     assert [c["node"] for c in run.llm_calls] == ["agent", "agent"]
 

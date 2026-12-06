@@ -303,7 +303,11 @@ def make_single_agent_node(graph: CompiledStateGraph, max_iterations: int) -> Ca
                     _event(state, 1, sender="supervisor", receiver="single_agent", message="single_agent_task",
                            summary=state["user_query"][:160]),
                     _event(state, 2, sender="single_agent", receiver="supervisor", message="single_agent_result",
-                           summary=f"status={run.status} tools={[s.tool for s in run.steps]}")]}
+                           summary=f"status={run.status} tools={[s.tool for s in run.steps]}"),
+                    # Como na delegação (compose): a entrega ao usuário também é uma mensagem do protocolo
+                    # (Etapa 23: a rota direta terminava sem final_response).
+                    _event(state, 3, sender="supervisor", receiver="user", message="final_response",
+                           summary=f"agente único; status={run.status}")]}
 
     return single_agent
 
@@ -397,7 +401,10 @@ def make_research_node(runner: ResearchRunner, monitor: RuntimeMonitor | None = 
              else "completed", attempt=task.attempt, findings=len(result.findings),
              tools=[t.tool for t in result.tools_used], sources=len(result.sources),
              missing=len(result.missing_information), task_id=delegation["task_id"])
-        attempts = [*state.get("attempts", []), {"research": result.model_dump(mode="json"), "verification": None}]
+        # A tarefa de cada tentativa fica registrada: a avaliação da trajetória confere a passagem plano → tarefa →
+        # pesquisa → verificação (Stage 4, handoff_integrity).
+        attempts = [*state.get("attempts", []), {"task": task.model_dump(mode="json"),
+                                                 "research": result.model_dump(mode="json"), "verification": None}]
         return {"research": result.model_dump(mode="json"), "attempts": attempts, "llm_calls": result.llm_calls,
                 "delegation": delegation, "escalation": escalation, "protocol": events}
 

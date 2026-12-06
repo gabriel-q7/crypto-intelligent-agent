@@ -127,11 +127,16 @@ def build_evidence(observations: list[dict]) -> list[EvidenceItem]:
             if not rows:
                 add("sql", tool, f"Banco de snapshots: {data.get('message')} (SQL: {data.get('sql')})", obs,
                     metadata={"status": data.get("status")})
+            # A consulta pode filtrar pelo ativo sem devolvê-lo (SELECT price_usd ... WHERE symbol = ?): o ativo
+            # está nos parâmetros. Sem isso a evidência não fala de ativo nenhum (Etapa 23: lacuna falsa e revisão
+            # inútil em "último preço registrado do SOL").
+            filtered = find_assets(" ".join(str(v) for v in data.get("params") or [] if isinstance(v, str)))
             for row in rows[:20]:
-                label = row.get("symbol") or row.get("name") or ""
+                label = row.get("symbol") or row.get("name") or ", ".join(filtered)
                 values = ", ".join(f"{k}={v}" for k, v in row.items() if v is not None)
-                add("sql", tool, f"Snapshot armazenado (coleta mais recente {stamp}): {values}", obs,
-                    [label, row.get("name", "")], _numbers(row) + _numbers(data.get("params")),
+                about = f" de {label}" if label and not row.get("symbol") else ""
+                add("sql", tool, f"Snapshot armazenado{about} (coleta mais recente {stamp}): {values}", obs,
+                    [label, row.get("name", ""), *filtered], _numbers(row) + _numbers(data.get("params")),
                     {"status": data.get("status"), "sql": data.get("sql")})
         elif tool == "search_knowledge_base":
             for hit in data or []:

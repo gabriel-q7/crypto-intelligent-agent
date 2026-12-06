@@ -32,8 +32,8 @@ RESULTS_DIR = PROJECT_ROOT / "docs" / "evidence" / "phase-5"
 NAMESPACE = uuid.UUID("6f1b8a9e-5c2d-4f3a-9b7e-0d4c2a1e8f55")
 
 
-def load_dataset(ids: list[str] | None = None) -> dict:
-    data = json.loads(DATASET_FILE.read_text())
+def load_dataset(ids: list[str] | None = None, path: Path = DATASET_FILE) -> dict:
+    data = json.loads(path.read_text())
     if ids:
         data["examples"] = [e for e in data["examples"] if e["id"] in ids]
     return data
@@ -70,7 +70,7 @@ def upload(data: dict) -> str:
     return name
 
 
-def _summarize(rows: list[dict]) -> dict:
+def _summarize(rows: list[dict], granularity: dict[str, str] | None = None) -> dict:
     """Médias só dos exemplos que executaram. Exemplo com erro do alvo (Ollama fora, DNS, timeout)
     não mede o agente: entrar com nota 0 contaminaria as médias. Ele fica listado em ``errored``."""
     by_key: dict[str, list[float]] = defaultdict(list)
@@ -87,6 +87,18 @@ def _summarize(rows: list[dict]) -> dict:
     mean = lambda xs: round(statistics.fmean(xs), 3) if xs else None  # noqa: E731
     overall = {k: mean(v) for k, v in sorted(by_key.items())}
     trajectory = [s for k, v in by_key.items() if k in TRAJECTORY_KEYS for s in v]
+    if granularity:  # Stage 4: resposta final / passo / trajetória (app/evaluation/multi_agent_evaluators.py)
+        grouped: dict[str, list[float]] = defaultdict(list)
+        for k, v in by_key.items():
+            grouped[granularity.get(k, "other")].extend(v)
+        return {
+            "overall": overall,
+            "by_granularity": {g: mean(v) for g, v in sorted(grouped.items())},
+            "keys_by_granularity": {g: sorted(k for k in overall if granularity.get(k, "other") == g)
+                                    for g in sorted(grouped)},
+            "by_category": {c: {k: mean(v) for k, v in sorted(d.items())} for c, d in sorted(by_cat.items())},
+            "n_examples": len(rows), "n_scored": len(rows) - len(errored), "errored": errored,
+        }
     return {
         "overall": overall,
         "trajectory_mean": mean(trajectory),
@@ -105,7 +117,7 @@ def _save(prefix: str, payload: dict) -> Path:
     return path
 
 
-def run_local(data: dict, target: EvaluationTarget, evaluators, prefix: str) -> dict:
+def run_local(data: dict, target, evaluators, prefix: str, granularity: dict[str, str] | None = None) -> dict:
     rows = []
     for example in data["examples"]:
         started = time.perf_counter()
@@ -123,10 +135,11 @@ def run_local(data: dict, target: EvaluationTarget, evaluators, prefix: str) -> 
                      "outputs": {k: v for k, v in outputs.items() if k != "observations"}, "error": error,
                      "scores": scores, "elapsed_s": round(time.perf_counter() - started, 1)})
         print(f"{example['id']}: {json.dumps({k: v['score'] for k, v in scores.items()})}", flush=True)
-    return {"rows": rows, "summary": _summarize(rows)}
+    return {"rows": rows, "summary": _summarize(rows, granularity)}
 
 
-def run_langsmith(data: dict, target: EvaluationTarget, evaluators, prefix: str, metadata: dict) -> dict:
+def run_langsmith(data: dict, target, evaluators, prefix: str, metadata: dict,
+                  granularity: dict[str, str] | None = None, description: str | None = None) -> dict:
     from langsmith import evaluate
 
     name = upload(data)
@@ -136,7 +149,7 @@ def run_langsmith(data: dict, target: EvaluationTarget, evaluators, prefix: str,
     examples = [e for e in Client().list_examples(dataset_name=name) if str(e.id) in ids]
     results = evaluate(
         target, data=examples, evaluators=evaluators, experiment_prefix=prefix,
-        max_concurrency=1, metadata=metadata, description=f"Fase 5 — {prefix}",
+        max_concurrency=1, metadata=metadata, description=description or f"Fase 5 — {prefix}",
     )
     rows = []
     by_uuid = {example_uuid(e["id"]): e for e in data["examples"]}
@@ -154,7 +167,8 @@ def run_langsmith(data: dict, target: EvaluationTarget, evaluators, prefix: str,
         url = results._manager._experiment.url  # type: ignore[attr-defined]
     except Exception:  # noqa: BLE001
         pass
-    return {"rows": rows, "summary": _summarize(rows), "experiment_name": results.experiment_name, "experiment_url": url}
+    return {"rows": rows, "summary": _summarize(rows, granularity), "experiment_name": results.experiment_name,
+            "experiment_url": url}
 
 
 def main() -> None:

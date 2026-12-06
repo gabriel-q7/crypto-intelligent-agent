@@ -21,7 +21,7 @@ export
         benchmark benchmark-compare clean-data ui ui-logs eval-upload eval eval-local report \
         research-agent research-agent-logs agent-card stage3-demo \
         platform-build platform-up platform-down platform-logs platform-dev platform-setup platform-smoke \
-        ingest-pg vector-compare
+        ingest-pg vector-compare eval-ma-upload eval-ma eval-ma-local
 
 ## ---------------------------------------------------------------- ambiente
 
@@ -158,6 +158,17 @@ eval: ## Experimento no LangSmith. Ex.: make eval PREFIX=fase5-final [IDS="api-0
 
 eval-local: ## Mesma avaliação sem LangSmith (resultados em docs/evidence/phase-5/)
 	$(RUN) -v $(CURDIR)/docs/evidence:/app/docs/evidence app python -m app.evaluation.runner --local --prefix $(or $(PREFIX),local) $(if $(IDS),--ids $(IDS))
+
+## ---------------------------------------------------------------- avaliação multiagente (Stage 4)
+
+eval-ma-upload: ## Cria/atualiza o dataset multiagente no LangSmith
+	$(RUN) -v "$$PWD":/app app python -m app.evaluation.multi_agent_runner --upload
+
+eval-ma: ## Experimento multiagente no LangSmith. Ex.: make eval-ma PREFIX=stage4-on-risk [CONFIG=no-verification] [IDS="scope-01"]
+	$(RUN) -v "$$PWD":/app app python -m app.evaluation.multi_agent_runner --run --prefix $(or $(PREFIX),stage4) $(if $(CONFIG),--config $(CONFIG)) $(if $(IDS),--ids $(IDS))
+
+eval-ma-local: ## Mesma avaliação multiagente sem LangSmith (resultados em docs/evidence/langgraph/)
+	$(RUN) -v "$$PWD":/app app python -m app.evaluation.multi_agent_runner --local --prefix $(or $(PREFIX),local) $(if $(CONFIG),--config $(CONFIG)) $(if $(IDS),--ids $(IDS))
 
 ## ---------------------------------------------------------------- relatório
 
