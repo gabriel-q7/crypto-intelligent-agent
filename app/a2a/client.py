@@ -20,6 +20,7 @@ import uuid
 from collections.abc import Callable
 
 import httpx
+from langsmith import traceable
 from a2a.client import A2ACardResolver, A2AClientError, ClientConfig, ClientFactory
 from a2a.helpers import get_message_text
 from a2a.types.a2a_pb2 import (
@@ -46,6 +47,7 @@ from app.a2a.messages import (
     fit_task,
 )
 from app.config import GovernanceSettings
+from app.observability.tracing import A2A_TRACE_KEY, trace_headers
 from app.graph.multi_agent.contracts import ResearchResult, ResearchTask
 from app.graph.multi_agent.delegation import DelegationContext, ResearchDelegationError
 
@@ -72,6 +74,9 @@ class A2AResearchRunner:
         self.settings = settings
         self._http = http_client_factory or (lambda: httpx.AsyncClient(timeout=30.0))
 
+    @traceable(name="a2a.delegate_research", run_type="chain",
+               process_inputs=lambda i: {"query": i["task"].query[:300], "attempt": i["task"].attempt,
+                                         "assets": i["task"].assets, "expected_sources": i["task"].expected_sources})
     def __call__(self, task: ResearchTask, context: DelegationContext) -> ResearchResult:
         context.transport = self.transport
         try:
@@ -100,6 +105,8 @@ class A2AResearchRunner:
             client = ClientFactory(ClientConfig(streaming=False, polling=True, httpx_client=http)).create(card)
             message = Message(role=Role.ROLE_USER, message_id=uuid.uuid4().hex, context_id=thread_id,
                               parts=[Part(text=encode(envelope), media_type=JSON_MEDIA_TYPE)])
+            if headers := trace_headers():  # tracing distribuído: o run remoto nasce filho deste
+                message.metadata.update({A2A_TRACE_KEY: headers})
             request = SendMessageRequest(message=message, configuration=SendMessageConfiguration(
                 return_immediately=True, accepted_output_modes=[JSON_MEDIA_TYPE]))
             try:

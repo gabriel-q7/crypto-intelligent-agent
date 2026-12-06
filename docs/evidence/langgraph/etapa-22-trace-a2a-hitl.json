@@ -1,0 +1,1005 @@
+{
+ "execution_id": "exec-dcb691a7-e7c6-42a8-9fdd-8fd264554bd6",
+ "project": "crypto-intelligence-agent",
+ "traces": [
+  "01a24d6c-ed34-7615-a906-a7f6d907920e",
+  "dcb691a7-e7c6-42a8-9fdd-8fd264554bd6"
+ ],
+ "root_url": "https://smith.langchain.com/o/7be29546-48d1-45be-8201-2691202a3198/projects/p/ff63134f-6895-4d32-bd3d-84795c87daf1/r/dcb691a7-e7c6-42a8-9fdd-8fd264554bd6?poll=true",
+ "checks": {
+  "root_run_id_matches_execution_id": true,
+  "remote_research_in_same_trace": true,
+  "remote_research_child_of_delegation": true,
+  "root_has_stage4_metadata": true,
+  "human_review_feedback": [
+   {
+    "key": "human_review",
+    "score": 1.0,
+    "value": "approve"
+   }
+  ]
+ },
+ "runs": [
+  {
+   "trace_id": "01a24d6c-ed34-7615-a906-a7f6d907920e",
+   "run_id": "01a24d6c-ed34-7615-a906-a7f6d907920e",
+   "depth": 0,
+   "name": "multi_agent_supervisor",
+   "run_type": "chain",
+   "status": "success",
+   "latency_s": 0.016291,
+   "runtime": "api",
+   "agent": null,
+   "langgraph_node": null,
+   "environment": "dev",
+   "tags": [
+    "multi_agent",
+    "stage4"
+   ]
+  },
+  {
+   "trace_id": "01a24d6c-ed34-7615-a906-a7f6d907920e",
+   "run_id": "01a24d6c-ed38-743f-8570-14da18ab7f01",
+   "depth": 1,
+   "name": "human_review",
+   "run_type": "chain",
+   "status": "success",
+   "latency_s": 0.003678,
+   "runtime": "api",
+   "agent": null,
+   "langgraph_node": "human_review",
+   "environment": "dev",
+   "tags": [
+    "multi_agent",
+    "stage4"
+   ]
+  },
+  {
+   "trace_id": "01a24d6c-ed34-7615-a906-a7f6d907920e",
+   "run_id": "01a24d6c-ed3a-73ef-ac18-fbc807f66d86",
+   "depth": 2,
+   "name": "route_after_human_review",
+   "run_type": "chain",
+   "status": "success",
+   "latency_s": 0.000834,
+   "runtime": "api",
+   "agent": null,
+   "langgraph_node": "human_review",
+   "environment": "dev",
+   "tags": [
+    "multi_agent",
+    "stage4",
+    "seq:step:3"
+   ]
+  },
+  {
+   "trace_id": "01a24d6c-ed34-7615-a906-a7f6d907920e",
+   "run_id": "01a24d6c-ed3e-7141-8c44-c38681f781f4",
+   "depth": 1,
+   "name": "finalize",
+   "run_type": "chain",
+   "status": "success",
+   "latency_s": 0.000599,
+   "runtime": "api",
+   "agent": null,
+   "langgraph_node": "finalize",
+   "environment": "dev",
+   "tags": [
+    "multi_agent",
+    "stage4"
+   ]
+  },
+  {
+   "trace_id": "dcb691a7-e7c6-42a8-9fdd-8fd264554bd6",
+   "run_id": "dcb691a7-e7c6-42a8-9fdd-8fd264554bd6",
+   "depth": 0,
+   "name": "multi_agent_supervisor",
+   "run_type": "chain",
+   "status": "success",
+   "latency_s": 33.84984,
+   "runtime": "api",
+   "agent": null,
+   "langgraph_node": null,
+   "environment": "dev",
+   "tags": [
+    "multi_agent",
+    "stage4"
+   ]
+  },
+  {
+   "trace_id": "dcb691a7-e7c6-42a8-9fdd-8fd264554bd6",
+   "run_id": "01a24d6c-68f7-7374-a679-9323dda0a050",
+   "depth": 1,
+   "name": "plan",
+   "run_type": "chain",
+   "status": "success",
+   "latency_s": 0.003263,
+   "runtime": "api",
+   "agent": null,
+   "langgraph_node": "plan",
+   "environment": "dev",
+   "tags": [
+    "multi_agent",
+    "stage4"
+   ]
+  },
+  {
+   "trace_id": "dcb691a7-e7c6-42a8-9fdd-8fd264554bd6",
+   "run_id": "01a24d6c-68fa-7627-8bbc-5529104d4f39",
+   "depth": 2,
+   "name": "route_after_plan",
+   "run_type": "chain",
+   "status": "success",
+   "latency_s": 0.000264,
+   "runtime": "api",
+   "agent": null,
+   "langgraph_node": "plan",
+   "environment": "dev",
+   "tags": [
+    "multi_agent",
+    "stage4",
+    "seq:step:3"
+   ]
+  },
+  {
+   "trace_id": "dcb691a7-e7c6-42a8-9fdd-8fd264554bd6",
+   "run_id": "01a24d6c-68fd-77e1-a43f-9e23b3d06f07",
+   "depth": 1,
+   "name": "manage_history",
+   "run_type": "chain",
+   "status": "success",
+   "latency_s": 0.000873,
+   "runtime": "api",
+   "agent": null,
+   "langgraph_node": "manage_history",
+   "environment": "dev",
+   "tags": [
+    "multi_agent",
+    "stage4"
+   ]
+  },
+  {
+   "trace_id": "dcb691a7-e7c6-42a8-9fdd-8fd264554bd6",
+   "run_id": "01a24d6c-6900-72ff-b0ec-4b9d35a79827",
+   "depth": 1,
+   "name": "assign_research",
+   "run_type": "chain",
+   "status": "success",
+   "latency_s": 0.00085,
+   "runtime": "api",
+   "agent": null,
+   "langgraph_node": "assign_research",
+   "environment": "dev",
+   "tags": [
+    "multi_agent",
+    "stage4"
+   ]
+  },
+  {
+   "trace_id": "dcb691a7-e7c6-42a8-9fdd-8fd264554bd6",
+   "run_id": "01a24d6c-6903-735a-beb3-3b485ca78fa3",
+   "depth": 1,
+   "name": "research",
+   "run_type": "chain",
+   "status": "success",
+   "latency_s": 16.155827,
+   "runtime": "api",
+   "agent": null,
+   "langgraph_node": "research",
+   "environment": "dev",
+   "tags": [
+    "multi_agent",
+    "stage4"
+   ]
+  },
+  {
+   "trace_id": "dcb691a7-e7c6-42a8-9fdd-8fd264554bd6",
+   "run_id": "01a24d6c-690d-7f0b-8165-d8bccc98789f",
+   "depth": 2,
+   "name": "a2a.delegate_research",
+   "run_type": "chain",
+   "status": "success",
+   "latency_s": 16.141631,
+   "runtime": "api",
+   "agent": null,
+   "langgraph_node": "research",
+   "environment": "dev",
+   "tags": []
+  },
+  {
+   "trace_id": "dcb691a7-e7c6-42a8-9fdd-8fd264554bd6",
+   "run_id": "01a24d6c-690e-727e-9667-387eea283704",
+   "depth": 3,
+   "name": "a2a.fit_task",
+   "run_type": "parser",
+   "status": "success",
+   "latency_s": 0.000212,
+   "runtime": "api",
+   "agent": null,
+   "langgraph_node": "research",
+   "environment": "dev",
+   "tags": []
+  },
+  {
+   "trace_id": "dcb691a7-e7c6-42a8-9fdd-8fd264554bd6",
+   "run_id": "01a24d6c-692d-7615-91bd-fef31649617f",
+   "depth": 3,
+   "name": "research_agent.a2a_task",
+   "run_type": "chain",
+   "status": "success",
+   "latency_s": 15.977068,
+   "runtime": "research_agent",
+   "agent": "research",
+   "langgraph_node": "research",
+   "environment": "dev",
+   "tags": [
+    "a2a",
+    "multi_agent",
+    "stage4"
+   ]
+  },
+  {
+   "trace_id": "dcb691a7-e7c6-42a8-9fdd-8fd264554bd6",
+   "run_id": "01a24d6c-6935-7047-be19-98656cd76315",
+   "depth": 4,
+   "name": "research_agent",
+   "run_type": "chain",
+   "status": "success",
+   "latency_s": 15.96821,
+   "runtime": "research_agent",
+   "agent": "research",
+   "langgraph_node": "research",
+   "environment": "dev",
+   "tags": [
+    "multi_agent",
+    "stage4",
+    "specialist:research",
+    "a2a"
+   ]
+  },
+  {
+   "trace_id": "dcb691a7-e7c6-42a8-9fdd-8fd264554bd6",
+   "run_id": "01a24d6c-6936-7062-bcb4-bcb624a02936",
+   "depth": 5,
+   "name": "receive_task",
+   "run_type": "chain",
+   "status": "success",
+   "latency_s": 0.000818,
+   "runtime": "research_agent",
+   "agent": "research",
+   "langgraph_node": "receive_task",
+   "environment": "dev",
+   "tags": [
+    "multi_agent",
+    "a2a",
+    "stage4",
+    "specialist:research"
+   ]
+  },
+  {
+   "trace_id": "dcb691a7-e7c6-42a8-9fdd-8fd264554bd6",
+   "run_id": "01a24d6c-6937-7361-98b4-f9a89d21f109",
+   "depth": 6,
+   "name": "route_after_receive",
+   "run_type": "chain",
+   "status": "success",
+   "latency_s": 0.000225,
+   "runtime": "research_agent",
+   "agent": "research",
+   "langgraph_node": "receive_task",
+   "environment": "dev",
+   "tags": [
+    "multi_agent",
+    "a2a",
+    "stage4",
+    "seq:step:3",
+    "specialist:research"
+   ]
+  },
+  {
+   "trace_id": "dcb691a7-e7c6-42a8-9fdd-8fd264554bd6",
+   "run_id": "01a24d6c-6938-740a-b523-ce807ba2446b",
+   "depth": 5,
+   "name": "prefetch",
+   "run_type": "chain",
+   "status": "success",
+   "latency_s": 0.000243,
+   "runtime": "research_agent",
+   "agent": "research",
+   "langgraph_node": "prefetch",
+   "environment": "dev",
+   "tags": [
+    "multi_agent",
+    "a2a",
+    "stage4",
+    "specialist:research"
+   ]
+  },
+  {
+   "trace_id": "dcb691a7-e7c6-42a8-9fdd-8fd264554bd6",
+   "run_id": "01a24d6c-6938-740a-b523-ce8116e7d61f",
+   "depth": 5,
+   "name": "researcher",
+   "run_type": "chain",
+   "status": "success",
+   "latency_s": 2.012878,
+   "runtime": "research_agent",
+   "agent": "research",
+   "langgraph_node": "researcher",
+   "environment": "dev",
+   "tags": [
+    "multi_agent",
+    "a2a",
+    "stage4",
+    "specialist:research"
+   ]
+  },
+  {
+   "trace_id": "dcb691a7-e7c6-42a8-9fdd-8fd264554bd6",
+   "run_id": "01a24d6c-6939-74cf-90f5-8ee58d68fbb7",
+   "depth": 6,
+   "name": "ChatOllama",
+   "run_type": "llm",
+   "status": "success",
+   "latency_s": 2.010024,
+   "runtime": "research_agent",
+   "agent": "research",
+   "langgraph_node": "researcher",
+   "environment": "dev",
+   "tags": [
+    "multi_agent",
+    "a2a",
+    "stage4",
+    "specialist:research",
+    "seq:step:1"
+   ]
+  },
+  {
+   "trace_id": "dcb691a7-e7c6-42a8-9fdd-8fd264554bd6",
+   "run_id": "01a24d6c-7115-737c-9acc-db136cb9591e",
+   "depth": 6,
+   "name": "tools_condition",
+   "run_type": "chain",
+   "status": "success",
+   "latency_s": 0.00051,
+   "runtime": "research_agent",
+   "agent": "research",
+   "langgraph_node": "researcher",
+   "environment": "dev",
+   "tags": [
+    "multi_agent",
+    "a2a",
+    "stage4",
+    "seq:step:3",
+    "specialist:research"
+   ]
+  },
+  {
+   "trace_id": "dcb691a7-e7c6-42a8-9fdd-8fd264554bd6",
+   "run_id": "01a24d6c-7116-7444-a7c5-18a78fd719ca",
+   "depth": 5,
+   "name": "tools",
+   "run_type": "chain",
+   "status": "success",
+   "latency_s": 0.238978,
+   "runtime": "research_agent",
+   "agent": "research",
+   "langgraph_node": "tools",
+   "environment": "dev",
+   "tags": [
+    "multi_agent",
+    "a2a",
+    "stage4",
+    "specialist:research"
+   ]
+  },
+  {
+   "trace_id": "dcb691a7-e7c6-42a8-9fdd-8fd264554bd6",
+   "run_id": "01a24d6c-7117-73d8-9f8e-ada3e19959e3",
+   "depth": 6,
+   "name": "search_knowledge_base",
+   "run_type": "tool",
+   "status": "success",
+   "latency_s": 0.235978,
+   "runtime": "research_agent",
+   "agent": "research",
+   "langgraph_node": "tools",
+   "environment": "dev",
+   "tags": [
+    "multi_agent",
+    "a2a",
+    "stage4",
+    "specialist:research",
+    "seq:step:1"
+   ]
+  },
+  {
+   "trace_id": "dcb691a7-e7c6-42a8-9fdd-8fd264554bd6",
+   "run_id": "01a24d6c-7118-756f-b198-669938fba649",
+   "depth": 7,
+   "name": "search_knowledge_base",
+   "run_type": "tool",
+   "status": "success",
+   "latency_s": 0.23497,
+   "runtime": null,
+   "agent": null,
+   "langgraph_node": null,
+   "environment": null,
+   "tags": []
+  },
+  {
+   "trace_id": "dcb691a7-e7c6-42a8-9fdd-8fd264554bd6",
+   "run_id": "01a24d6c-711b-70c1-80c5-37842d2e7fc5",
+   "depth": 6,
+   "name": "get_market_data",
+   "run_type": "tool",
+   "status": "success",
+   "latency_s": 0.115704,
+   "runtime": "research_agent",
+   "agent": "research",
+   "langgraph_node": "tools",
+   "environment": "dev",
+   "tags": [
+    "multi_agent",
+    "a2a",
+    "stage4",
+    "specialist:research",
+    "seq:step:1"
+   ]
+  },
+  {
+   "trace_id": "dcb691a7-e7c6-42a8-9fdd-8fd264554bd6",
+   "run_id": "01a24d6c-711c-751d-9eb3-938399876efc",
+   "depth": 7,
+   "name": "get_market_data",
+   "run_type": "tool",
+   "status": "success",
+   "latency_s": 0.114721,
+   "runtime": null,
+   "agent": null,
+   "langgraph_node": null,
+   "environment": null,
+   "tags": []
+  },
+  {
+   "trace_id": "dcb691a7-e7c6-42a8-9fdd-8fd264554bd6",
+   "run_id": "01a24d6c-7206-7104-820f-3dcd7dc8b8af",
+   "depth": 5,
+   "name": "researcher",
+   "run_type": "chain",
+   "status": "success",
+   "latency_s": 13.693384,
+   "runtime": "research_agent",
+   "agent": "research",
+   "langgraph_node": "researcher",
+   "environment": "dev",
+   "tags": [
+    "multi_agent",
+    "a2a",
+    "stage4",
+    "specialist:research"
+   ]
+  },
+  {
+   "trace_id": "dcb691a7-e7c6-42a8-9fdd-8fd264554bd6",
+   "run_id": "01a24d6c-7207-71ca-9710-816b10397f3a",
+   "depth": 6,
+   "name": "ChatOllama",
+   "run_type": "llm",
+   "status": "success",
+   "latency_s": 13.690336,
+   "runtime": "research_agent",
+   "agent": "research",
+   "langgraph_node": "researcher",
+   "environment": "dev",
+   "tags": [
+    "multi_agent",
+    "a2a",
+    "stage4",
+    "specialist:research",
+    "seq:step:1"
+   ]
+  },
+  {
+   "trace_id": "dcb691a7-e7c6-42a8-9fdd-8fd264554bd6",
+   "run_id": "01a24d6c-a782-71b0-9b72-fc5bfc8e5123",
+   "depth": 6,
+   "name": "tools_condition",
+   "run_type": "chain",
+   "status": "success",
+   "latency_s": 0.000531,
+   "runtime": "research_agent",
+   "agent": "research",
+   "langgraph_node": "researcher",
+   "environment": "dev",
+   "tags": [
+    "multi_agent",
+    "a2a",
+    "stage4",
+    "seq:step:3",
+    "specialist:research"
+   ]
+  },
+  {
+   "trace_id": "dcb691a7-e7c6-42a8-9fdd-8fd264554bd6",
+   "run_id": "01a24d6c-a784-75af-affd-e615b266d4f2",
+   "depth": 5,
+   "name": "collect_evidence",
+   "run_type": "chain",
+   "status": "success",
+   "latency_s": 0.001269,
+   "runtime": "research_agent",
+   "agent": "research",
+   "langgraph_node": "collect_evidence",
+   "environment": "dev",
+   "tags": [
+    "multi_agent",
+    "a2a",
+    "stage4",
+    "specialist:research"
+   ]
+  },
+  {
+   "trace_id": "dcb691a7-e7c6-42a8-9fdd-8fd264554bd6",
+   "run_id": "01a24d6c-a786-73e3-af28-75aaa90a9d35",
+   "depth": 5,
+   "name": "compile_findings",
+   "run_type": "chain",
+   "status": "success",
+   "latency_s": 0.014023,
+   "runtime": "research_agent",
+   "agent": "research",
+   "langgraph_node": "compile_findings",
+   "environment": "dev",
+   "tags": [
+    "multi_agent",
+    "a2a",
+    "stage4",
+    "specialist:research"
+   ]
+  },
+  {
+   "trace_id": "dcb691a7-e7c6-42a8-9fdd-8fd264554bd6",
+   "run_id": "01a24d6c-a822-77f9-b257-4ace3a5a907f",
+   "depth": 1,
+   "name": "verification",
+   "run_type": "chain",
+   "status": "success",
+   "latency_s": 17.648184,
+   "runtime": "api",
+   "agent": null,
+   "langgraph_node": "verification",
+   "environment": "dev",
+   "tags": [
+    "multi_agent",
+    "stage4"
+   ]
+  },
+  {
+   "trace_id": "dcb691a7-e7c6-42a8-9fdd-8fd264554bd6",
+   "run_id": "01a24d6c-a823-7000-b93f-cea7c37d4c47",
+   "depth": 2,
+   "name": "verification_agent",
+   "run_type": "chain",
+   "status": "success",
+   "latency_s": 17.646343,
+   "runtime": "api",
+   "agent": "verification",
+   "langgraph_node": "verification",
+   "environment": "dev",
+   "tags": [
+    "multi_agent",
+    "stage4",
+    "specialist:verification",
+    "seq:step:1"
+   ]
+  },
+  {
+   "trace_id": "dcb691a7-e7c6-42a8-9fdd-8fd264554bd6",
+   "run_id": "01a24d6c-a82b-739d-a019-e8b108369ca4",
+   "depth": 3,
+   "name": "receive_findings",
+   "run_type": "chain",
+   "status": "success",
+   "latency_s": 0.000511,
+   "runtime": "api",
+   "agent": "verification",
+   "langgraph_node": "receive_findings",
+   "environment": "dev",
+   "tags": [
+    "multi_agent",
+    "stage4",
+    "specialist:verification"
+   ]
+  },
+  {
+   "trace_id": "dcb691a7-e7c6-42a8-9fdd-8fd264554bd6",
+   "run_id": "01a24d6c-a82c-77af-b14b-8768d80d7023",
+   "depth": 3,
+   "name": "check_claims",
+   "run_type": "chain",
+   "status": "success",
+   "latency_s": 17.620259,
+   "runtime": "api",
+   "agent": "verification",
+   "langgraph_node": "check_claims",
+   "environment": "dev",
+   "tags": [
+    "multi_agent",
+    "stage4",
+    "specialist:verification"
+   ]
+  },
+  {
+   "trace_id": "dcb691a7-e7c6-42a8-9fdd-8fd264554bd6",
+   "run_id": "01a24d6c-a82e-7bff-94ef-9f4099cd62ce",
+   "depth": 4,
+   "name": "verification.verify",
+   "run_type": "chain",
+   "status": "success",
+   "latency_s": 17.618434,
+   "runtime": "api",
+   "agent": "verification",
+   "langgraph_node": "check_claims",
+   "environment": "dev",
+   "tags": []
+  },
+  {
+   "trace_id": "dcb691a7-e7c6-42a8-9fdd-8fd264554bd6",
+   "run_id": "01a24d6c-a82e-7ddc-ad48-8d12a9af1f15",
+   "depth": 5,
+   "name": "verification.claims_nli",
+   "run_type": "chain",
+   "status": "success",
+   "latency_s": 13.886771,
+   "runtime": "api",
+   "agent": "verification",
+   "langgraph_node": "check_claims",
+   "environment": "dev",
+   "tags": []
+  },
+  {
+   "trace_id": "dcb691a7-e7c6-42a8-9fdd-8fd264554bd6",
+   "run_id": "01a24d6c-a836-704f-9f9c-0212908f5382",
+   "depth": 6,
+   "name": "ChatOllama",
+   "run_type": "chain",
+   "status": "success",
+   "latency_s": 7.577212,
+   "runtime": "api",
+   "agent": "verification",
+   "langgraph_node": "check_claims",
+   "environment": "dev",
+   "tags": [
+    "multi_agent",
+    "stage4",
+    "specialist:verification",
+    "seq:step:1"
+   ]
+  },
+  {
+   "trace_id": "dcb691a7-e7c6-42a8-9fdd-8fd264554bd6",
+   "run_id": "01a24d6c-a837-7067-ba37-6e77b6bf0509",
+   "depth": 7,
+   "name": "ChatOllama",
+   "run_type": "llm",
+   "status": "success",
+   "latency_s": 7.575686,
+   "runtime": "api",
+   "agent": "verification",
+   "langgraph_node": "check_claims",
+   "environment": "dev",
+   "tags": [
+    "multi_agent",
+    "stage4",
+    "specialist:verification"
+   ]
+  },
+  {
+   "trace_id": "dcb691a7-e7c6-42a8-9fdd-8fd264554bd6",
+   "run_id": "01a24d6c-c5cf-7310-9c92-f6257629a14b",
+   "depth": 6,
+   "name": "JsonOutputParser",
+   "run_type": "parser",
+   "status": "success",
+   "latency_s": 0.000843,
+   "runtime": "api",
+   "agent": "verification",
+   "langgraph_node": "check_claims",
+   "environment": "dev",
+   "tags": [
+    "multi_agent",
+    "stage4",
+    "specialist:verification",
+    "seq:step:1"
+   ]
+  },
+  {
+   "trace_id": "dcb691a7-e7c6-42a8-9fdd-8fd264554bd6",
+   "run_id": "01a24d6c-c5d4-7086-8c4a-a2a88ea409d7",
+   "depth": 6,
+   "name": "ChatOllama",
+   "run_type": "chain",
+   "status": "success",
+   "latency_s": 3.909964,
+   "runtime": "api",
+   "agent": "verification",
+   "langgraph_node": "check_claims",
+   "environment": "dev",
+   "tags": [
+    "multi_agent",
+    "stage4",
+    "specialist:verification",
+    "seq:step:1"
+   ]
+  },
+  {
+   "trace_id": "dcb691a7-e7c6-42a8-9fdd-8fd264554bd6",
+   "run_id": "01a24d6c-c5d5-7344-b67b-2f6abd727772",
+   "depth": 7,
+   "name": "ChatOllama",
+   "run_type": "llm",
+   "status": "success",
+   "latency_s": 3.908613,
+   "runtime": "api",
+   "agent": "verification",
+   "langgraph_node": "check_claims",
+   "environment": "dev",
+   "tags": [
+    "multi_agent",
+    "stage4",
+    "specialist:verification"
+   ]
+  },
+  {
+   "trace_id": "dcb691a7-e7c6-42a8-9fdd-8fd264554bd6",
+   "run_id": "01a24d6c-d51b-7152-9816-753f1da58f88",
+   "depth": 6,
+   "name": "JsonOutputParser",
+   "run_type": "parser",
+   "status": "success",
+   "latency_s": 0.000566,
+   "runtime": "api",
+   "agent": "verification",
+   "langgraph_node": "check_claims",
+   "environment": "dev",
+   "tags": [
+    "multi_agent",
+    "stage4",
+    "specialist:verification",
+    "seq:step:1"
+   ]
+  },
+  {
+   "trace_id": "dcb691a7-e7c6-42a8-9fdd-8fd264554bd6",
+   "run_id": "01a24d6c-d51f-74aa-9c3d-a04c776941d6",
+   "depth": 6,
+   "name": "ChatOllama",
+   "run_type": "chain",
+   "status": "success",
+   "latency_s": 2.380679,
+   "runtime": "api",
+   "agent": "verification",
+   "langgraph_node": "check_claims",
+   "environment": "dev",
+   "tags": [
+    "multi_agent",
+    "stage4",
+    "specialist:verification",
+    "seq:step:1"
+   ]
+  },
+  {
+   "trace_id": "dcb691a7-e7c6-42a8-9fdd-8fd264554bd6",
+   "run_id": "01a24d6c-d51f-74aa-9c3d-a04d5e25335c",
+   "depth": 7,
+   "name": "ChatOllama",
+   "run_type": "llm",
+   "status": "success",
+   "latency_s": 2.379435,
+   "runtime": "api",
+   "agent": "verification",
+   "langgraph_node": "check_claims",
+   "environment": "dev",
+   "tags": [
+    "multi_agent",
+    "stage4",
+    "specialist:verification"
+   ]
+  },
+  {
+   "trace_id": "dcb691a7-e7c6-42a8-9fdd-8fd264554bd6",
+   "run_id": "01a24d6c-de6c-7033-be2a-e219d54024b5",
+   "depth": 6,
+   "name": "JsonOutputParser",
+   "run_type": "parser",
+   "status": "success",
+   "latency_s": 0.000571,
+   "runtime": "api",
+   "agent": "verification",
+   "langgraph_node": "check_claims",
+   "environment": "dev",
+   "tags": [
+    "multi_agent",
+    "stage4",
+    "specialist:verification",
+    "seq:step:1"
+   ]
+  },
+  {
+   "trace_id": "dcb691a7-e7c6-42a8-9fdd-8fd264554bd6",
+   "run_id": "01a24d6c-de6e-75e0-9154-e803a54c58b4",
+   "depth": 5,
+   "name": "verification.logic",
+   "run_type": "chain",
+   "status": "success",
+   "latency_s": 3.730218,
+   "runtime": "api",
+   "agent": "verification",
+   "langgraph_node": "check_claims",
+   "environment": "dev",
+   "tags": []
+  },
+  {
+   "trace_id": "dcb691a7-e7c6-42a8-9fdd-8fd264554bd6",
+   "run_id": "01a24d6c-de70-734c-9e9a-bd1c5051107a",
+   "depth": 6,
+   "name": "ChatOllama",
+   "run_type": "chain",
+   "status": "success",
+   "latency_s": 3.726867,
+   "runtime": "api",
+   "agent": "verification",
+   "langgraph_node": "check_claims",
+   "environment": "dev",
+   "tags": [
+    "multi_agent",
+    "stage4",
+    "specialist:verification",
+    "seq:step:1"
+   ]
+  },
+  {
+   "trace_id": "dcb691a7-e7c6-42a8-9fdd-8fd264554bd6",
+   "run_id": "01a24d6c-de71-758a-9173-23123e47bcab",
+   "depth": 7,
+   "name": "ChatOllama",
+   "run_type": "llm",
+   "status": "success",
+   "latency_s": 3.725591,
+   "runtime": "api",
+   "agent": "verification",
+   "langgraph_node": "check_claims",
+   "environment": "dev",
+   "tags": [
+    "multi_agent",
+    "stage4",
+    "specialist:verification"
+   ]
+  },
+  {
+   "trace_id": "dcb691a7-e7c6-42a8-9fdd-8fd264554bd6",
+   "run_id": "01a24d6c-ecff-77a0-928d-89a6957623d3",
+   "depth": 6,
+   "name": "JsonOutputParser",
+   "run_type": "parser",
+   "status": "success",
+   "latency_s": 0.000595,
+   "runtime": "api",
+   "agent": "verification",
+   "langgraph_node": "check_claims",
+   "environment": "dev",
+   "tags": [
+    "multi_agent",
+    "stage4",
+    "specialist:verification",
+    "seq:step:1"
+   ]
+  },
+  {
+   "trace_id": "dcb691a7-e7c6-42a8-9fdd-8fd264554bd6",
+   "run_id": "01a24d6c-ed01-73a6-8d7c-4fd9b301410c",
+   "depth": 3,
+   "name": "assess_evidence",
+   "run_type": "chain",
+   "status": "success",
+   "latency_s": 0.002933,
+   "runtime": "api",
+   "agent": "verification",
+   "langgraph_node": "assess_evidence",
+   "environment": "dev",
+   "tags": [
+    "multi_agent",
+    "specialist:verification",
+    "stage4"
+   ]
+  },
+  {
+   "trace_id": "dcb691a7-e7c6-42a8-9fdd-8fd264554bd6",
+   "run_id": "01a24d6c-ed05-754e-84f6-3c5bf836befc",
+   "depth": 3,
+   "name": "compose_report",
+   "run_type": "chain",
+   "status": "success",
+   "latency_s": 0.000951,
+   "runtime": "api",
+   "agent": "verification",
+   "langgraph_node": "compose_report",
+   "environment": "dev",
+   "tags": [
+    "multi_agent",
+    "stage4",
+    "specialist:verification"
+   ]
+  },
+  {
+   "trace_id": "dcb691a7-e7c6-42a8-9fdd-8fd264554bd6",
+   "run_id": "01a24d6c-ed14-771b-9473-38ea186be89b",
+   "depth": 1,
+   "name": "review",
+   "run_type": "chain",
+   "status": "success",
+   "latency_s": 0.00264,
+   "runtime": "api",
+   "agent": null,
+   "langgraph_node": "review",
+   "environment": "dev",
+   "tags": [
+    "multi_agent",
+    "stage4"
+   ]
+  },
+  {
+   "trace_id": "dcb691a7-e7c6-42a8-9fdd-8fd264554bd6",
+   "run_id": "01a24d6c-ed15-729c-b4e7-8b723258ffba",
+   "depth": 2,
+   "name": "route_after_review",
+   "run_type": "chain",
+   "status": "success",
+   "latency_s": 0.001185,
+   "runtime": "api",
+   "agent": null,
+   "langgraph_node": "review",
+   "environment": "dev",
+   "tags": [
+    "multi_agent",
+    "stage4",
+    "seq:step:3"
+   ]
+  },
+  {
+   "trace_id": "dcb691a7-e7c6-42a8-9fdd-8fd264554bd6",
+   "run_id": "01a24d6c-ed18-746a-92dc-564f1e234ce0",
+   "depth": 1,
+   "name": "compose",
+   "run_type": "chain",
+   "status": "success",
+   "latency_s": 0.000977,
+   "runtime": "api",
+   "agent": null,
+   "langgraph_node": "compose",
+   "environment": "dev",
+   "tags": [
+    "stage4",
+    "multi_agent"
+   ]
+  },
+  {
+   "trace_id": "dcb691a7-e7c6-42a8-9fdd-8fd264554bd6",
+   "run_id": "01a24d6c-ed1b-7543-9871-c0d81344ecf5",
+   "depth": 1,
+   "name": "human_review",
+   "run_type": "chain",
+   "status": "interrupted",
+   "latency_s": 0.001844,
+   "runtime": "api",
+   "agent": null,
+   "langgraph_node": "human_review",
+   "environment": "dev",
+   "tags": [
+    "multi_agent",
+    "stage4"
+   ]
+  }
+ ]
+}

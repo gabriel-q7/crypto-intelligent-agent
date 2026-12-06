@@ -31,6 +31,7 @@ from pydantic import BaseModel, Field, ValidationError, model_validator
 
 from app.graph.multi_agent.contracts import ProtocolEvent, ToolUse, VerificationReport, VerificationTask
 from app.graph.multi_agent.verification import run_verification
+from app.observability.tracing import review_feedback
 from app.verification.policy import cautious_answer
 from app.verification.schemas import VerificationResult
 
@@ -127,7 +128,14 @@ def _event(state: dict, offset: int, **fields) -> dict:
     return ProtocolEvent(step=len(state.get("protocol", [])) + offset, **fields).model_dump()
 
 
-def make_human_review_node(mode: HitlMode, max_edit_rounds: int) -> Callable[[dict], dict]:
+def make_human_review_node(mode: HitlMode, max_edit_rounds: int, feedback: bool = False) -> Callable[[dict], dict]:
+    """``feedback=True``: cada decisão vira feedback ``human_review`` no LangSmith (run raiz do turno, via
+    ``execution_id``; só com tracing ligado)."""
+
+    def send_feedback(state: dict, action: str, reviewer: str | None, comment: str | None, reasons: list[str]):
+        if feedback:
+            review_feedback(state.get("execution_id"), action, reviewer, comment, reasons)
+
     def human_review(state: dict) -> dict:
         reasons = escalation_reasons(state)
         pending = state.get("pending_edit")
@@ -159,10 +167,12 @@ def make_human_review_node(mode: HitlMode, max_edit_rounds: int) -> Callable[[di
                            summary=f"{review_id} status={payload['status']} escalonamento={len(reasons)}")]
         if decision is None:  # falha fechada: decisões inválidas repetidas = rejeição
             record |= {"action": "reject", "reviewer_id": None, "invalid_decisions": problems}
+            send_feedback(state, "reject", None, "decisões inválidas repetidas", reasons)
             return {"final_response": REJECTED_ANSWER, "review": record, "pending_edit": None,
                     "protocol": [*protocol, _event(state, 2, sender="human", receiver="supervisor",
                                                    message="human_decision", summary="rejeição: decisões inválidas")]}
         record |= {"action": decision.action, "reviewer_id": decision.reviewer_id, "comment": decision.comment}
+        send_feedback(state, decision.action, decision.reviewer_id, decision.comment, reasons)
         protocol.append(_event(state, 2, sender="human", receiver="supervisor", message="human_decision",
                                summary=f"{decision.action} por {decision.reviewer_id}"))
         if decision.action == "edit":

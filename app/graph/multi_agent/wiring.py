@@ -16,11 +16,13 @@ from langgraph.graph.state import CompiledStateGraph
 from app.config import (
     GovernanceSettings,
     GraphSettings,
+    ObservabilitySettings,
     get_agent_settings,
     get_governance_settings,
     get_graph_settings,
     get_knowledge_settings,
     get_market_data_settings,
+    get_observability_settings,
     get_retrieval_settings,
     get_settings,
     get_verification_settings,
@@ -28,6 +30,7 @@ from app.config import (
 )
 from app.governance.audit import AuditLog
 from app.governance.monitor import RuntimeMonitor
+from app.observability.tracing import TRACE_TAGS, base_metadata
 
 
 @dataclass
@@ -93,15 +96,24 @@ def compile_supervisor(*, tool_llm: BaseChatModel, tools: Sequence[BaseTool], ve
                        graph_settings: GraphSettings, audit: AuditLog, monitor: RuntimeMonitor, max_iterations: int,
                        checkpointer=None, research_runner=None, human_review: str | None = None,
                        routing: str = "auto", verify: bool = True, max_revisions: int | None = None,
-                       platform: bool = False, verification_clock=None) -> CompiledStateGraph:
+                       platform: bool = False, verification_clock=None, model_name: str | None = None,
+                       observability: ObservabilitySettings | None = None) -> CompiledStateGraph:
     """O mesmo grafo para a API e para o Agent Server. ``platform=True``: entrada por ``messages`` (nó ``intake``)
-    e checkpointer injetado pelo runtime."""
+    e checkpointer injetado pelo runtime. O grafo leva os metadados/tags de rastreamento do Stage 4
+    (``app/observability/tracing.py``) em todo trace."""
     from app.graph.multi_agent.supervisor import build_supervisor_graph
 
+    observability = observability or get_observability_settings()
     clock = {"verification_clock": verification_clock} if verification_clock else {}
-    return build_supervisor_graph(
+    mode = human_review or governance.hitl_mode
+    graph = build_supervisor_graph(
         tool_llm, tools, verifier=verifier, routing=routing, verify=verify,
         max_revisions=max_revisions, max_iterations=max_iterations, checkpointer=checkpointer,
         settings=graph_settings, research_runner=research_runner,
-        human_review=human_review or governance.hitl_mode, governance=governance, monitor=monitor, audit=audit,
-        intake=platform, runtime_checkpointer=platform, **clock)
+        human_review=mode, governance=governance, monitor=monitor, audit=audit,
+        intake=platform, runtime_checkpointer=platform, review_feedback=observability.review_feedback, **clock)
+    transport = getattr(research_runner, "transport", None) or "local"
+    metadata = base_metadata(environment=observability.environment, model=model_name, research_transport=transport,
+                             hitl_mode=mode, routing=routing, verify=verify,
+                             runtime="agent_server" if platform else "api")
+    return graph.with_config(tags=list(TRACE_TAGS), metadata=metadata)

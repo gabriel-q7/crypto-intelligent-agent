@@ -31,6 +31,8 @@ from a2a.server.routes import add_a2a_routes_to_fastapi, create_agent_card_route
 from a2a.server.tasks import InMemoryTaskStore, TaskUpdater
 from a2a.types.a2a_pb2 import Part, TaskState
 from fastapi import FastAPI
+from google.protobuf.json_format import MessageToDict
+from langsmith import traceable, tracing_context
 
 from app.a2a.card import build_research_agent_card
 from app.a2a.messages import (
@@ -48,12 +50,32 @@ from app.governance.monitor import RuntimeMonitor
 from app.governance.untrusted import scan_all
 from app.graph.multi_agent.contracts import ResearchResult, ResearchTask
 from app.graph.multi_agent.research import STEP_LABEL
+from app.observability.tracing import A2A_TRACE_KEY, parse_trace_headers
 
 logger = logging.getLogger(__name__)
 
 AGENT = "research"
 # runner(tarefa, on_step) → resultado; roda em thread (o subgrafo e as ferramentas são síncronos).
 ResearchFn = Callable[[ResearchTask, Callable[[str], None]], ResearchResult]
+
+
+@traceable(name="research_agent.a2a_task", run_type="chain",
+           process_inputs=lambda i: {"query": i["task"].query[:300], "attempt": i["task"].attempt,
+                                     "assets": i["task"].assets})
+def _run_task(runner: ResearchFn, task: ResearchTask, on_step: Callable[[str], None]) -> ResearchResult:
+    """Run do Research Agent no LangSmith; com contexto de trace válido do cliente, nasce filho do supervisor."""
+    return runner(task, on_step)
+
+
+def trace_parent(message) -> tuple[dict | None, bool]:
+    """(headers válidos ou None, se havia contexto de trace inválido). Valor de outro processo: não confiável."""
+    if message is None or not message.HasField("metadata"):
+        return None, False
+    raw = MessageToDict(message.metadata).get(A2A_TRACE_KEY)
+    if raw is None:
+        return None, False
+    headers = parse_trace_headers(raw)
+    return headers, headers is None
 
 
 def text_part(text: str) -> Part:
@@ -116,6 +138,18 @@ class ResearchAgentExecutor(AgentExecutor):
             await updater.start_work(updater.new_agent_message([text_part("tarefa aceita")]))
             loop = asyncio.get_running_loop()
             pending = []
+            parent, invalid_trace = trace_parent(context.message)
+            if invalid_trace:  # não rejeita a tarefa: o run só não fica aninhado no trace do supervisor
+                self.monitor.record("invalid_message", task_id=task.id, context_id=task.context_id,
+                                    thread_id=task.context_id, execution_id=envelope.execution_id,
+                                    reason="contexto de trace inválido", source="trace_context")
+            trace_meta = {"agent": AGENT, "runtime": "research_agent", "execution_id": envelope.execution_id,
+                          "a2a_task_id": task.id,
+                          "attempt": incoming.attempt, "transport": "a2a"}
+
+            def traced() -> ResearchResult:
+                with tracing_context(parent=parent, metadata=trace_meta, tags=["multi_agent", "stage4", "a2a"]):
+                    return _run_task(self.runner, incoming, on_step)
 
             def on_step(node: str) -> None:
                 message = updater.new_agent_message([text_part(STEP_LABEL.get(node, node))])
@@ -123,7 +157,7 @@ class ResearchAgentExecutor(AgentExecutor):
                     updater.update_status(TaskState.TASK_STATE_WORKING, message=message), loop))
 
             try:
-                result = await asyncio.wait_for(asyncio.to_thread(self.runner, incoming, on_step),
+                result = await asyncio.wait_for(asyncio.to_thread(traced),
                                                 timeout=self.settings.a2a_task_timeout_s)
             except TimeoutError:
                 await asyncio.gather(*(asyncio.wrap_future(f) for f in pending), return_exceptions=True)

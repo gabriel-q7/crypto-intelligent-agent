@@ -14,6 +14,7 @@ inválido é rejeitado pelo servidor e recusado pelo cliente, e vira evento ``in
 import json
 from typing import Literal
 
+from langsmith import traceable
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from app.governance.policy import AGENT_TOOL_POLICY
@@ -65,6 +66,7 @@ def _cut(text: str, limit: int) -> str:
     return text if len(text) <= limit else text[: limit - 1] + "…"
 
 
+@traceable(name="a2a.fit_task", run_type="parser")
 def fit_task(task: ResearchTask) -> ResearchTask:
     """Ajusta a tarefa do próprio supervisor aos limites do protocolo antes do envio (o servidor continua recusando
     pedidos fora dos limites, que podem vir de um remetente não confiável). Texto é encurtado; listas guardam os

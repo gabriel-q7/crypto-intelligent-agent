@@ -543,6 +543,7 @@ def build_supervisor_graph(
     monitor: RuntimeMonitor | None = None,
     audit: AuditLog | None = None,
     intake: bool = False,
+    review_feedback: bool = False,
     runtime_checkpointer: bool = False,
 ) -> CompiledStateGraph:
     """Monta supervisor + especialistas. ``verify=False`` e ``routing="delegate"`` dão a configuração B da avaliação
@@ -614,7 +615,8 @@ def build_supervisor_graph(
     if human_review == "off":
         graph.add_edge("compose", "finalize")
     else:
-        graph.add_node("human_review", make_human_review_node(human_review, governance.max_edit_rounds))
+        graph.add_node("human_review", make_human_review_node(human_review, governance.max_edit_rounds,
+                                                                feedback=review_feedback))
         graph.add_node("reverify_edit", make_reverify_edit_node(verification_graph))
         graph.add_edge("compose", "human_review")
         graph.add_conditional_edges("human_review", route_after_human_review, ["finalize", "reverify_edit"])

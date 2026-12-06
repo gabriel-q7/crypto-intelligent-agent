@@ -35,6 +35,7 @@ from app.graph.multi_agent.human_review import HumanDecision
 from app.graph.multi_agent.run import multi_agent_config, supervisor_input
 from app.graph.multi_agent.streaming import RunTimeoutError, stream_multi_agent
 from app.graph.multi_agent.supervisor import ARCHITECTURE
+from app.observability.tracing import new_execution_id, run_id_for, run_metadata
 from app.persistence.sqlite_store import ConversationStore
 from app.schemas.report import CryptoReport, ReportStatus
 
@@ -84,8 +85,14 @@ class MultiAgentService:
     def thread_id(session_id: str) -> str:
         return thread_id_for(session_id, ARCHITECTURE)
 
-    def _config(self, thread_id: str, execution_id: str) -> dict:
-        return multi_agent_config(thread_id, execution_id=execution_id)
+    def _config(self, thread_id: str, execution_id: str, session_id: str | None = None,
+                new_run: bool = False) -> dict:
+        """Config do turno. Turno novo: ``run_id`` = UUID do ``execution_id`` (o feedback da revisão humana vai para
+        esse run); retomada: run novo no mesmo trace lógico (mesmo ``execution_id`` nos metadados)."""
+        config = multi_agent_config(thread_id, **run_metadata(session_id=session_id, execution_id=execution_id))
+        if new_run and (run_id := run_id_for(execution_id)):
+            config["run_id"] = run_id
+        return config
 
     def pending_review(self, session_id: str) -> dict | None:
         """Payload público da revisão pendente da thread (ou None)."""
@@ -128,7 +135,7 @@ class MultiAgentService:
             raise ConflictError("pending_human_review",
                                 f"a thread aguarda revisão humana ({pending.get('review_id')}); aprove, rejeite ou "
                                 "edite antes de enviar nova pergunta")
-        execution_id = f"exec-{uuid.uuid4().hex}"
+        execution_id = new_execution_id()
         refusal = check_request_scope(question)
         if refusal:
             return self._refusal(lease, session_id, thread_id, execution_id, question, refusal)
@@ -198,7 +205,8 @@ class MultiAgentService:
             if not resume:
                 self.store.append_message(session_id, "user", question,
                                           {"architecture": ARCHITECTURE, "execution_id": execution_id})
-            for event in stream_multi_agent(self.graph, payload, self._config(thread_id, execution_id),
+            config = self._config(thread_id, execution_id, session_id, new_run=not resume)
+            for event in stream_multi_agent(self.graph, payload, config,
                                             execution_id=execution_id, thread_id=thread_id,
                                             deadline_s=self.settings.run_timeout_s, model=self.model_name):
                 last_seq = event.seq
@@ -289,7 +297,7 @@ def build_multi_agent_service(*, tool_llm: BaseChatModel, verifier, tools: Seque
                                graph_settings=graph_settings, audit=audit, monitor=monitor,
                                max_iterations=max_iterations, checkpointer=checkpointer,
                                research_runner=research_runner or research_runner_for(governance),
-                               verification_clock=verification_clock)
+                               verification_clock=verification_clock, model_name=model_name)
     return MultiAgentService(graph, store, settings=governance,
                              registry=ThreadRunRegistry(lease_s=governance.run_timeout_s + 60),
                              authorizer=ReviewerAuthorizer.from_settings(governance), monitor=monitor, audit=audit,

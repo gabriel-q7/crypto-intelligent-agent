@@ -1,0 +1,61 @@
+execution_id exec-dcb691a7-e7c6-42a8-9fdd-8fd264554bd6 (crypto-intelligence-agent) — 55 runs em 2 trace(s)
+raiz: https://smith.langchain.com/o/7be29546-48d1-45be-8201-2691202a3198/projects/p/ff63134f-6895-4d32-bd3d-84795c87daf1/r/dcb691a7-e7c6-42a8-9fdd-8fd264554bd6?poll=true
+verificações: {"root_run_id_matches_execution_id": true, "remote_research_in_same_trace": true, "remote_research_child_of_delegation": true, "root_has_stage4_metadata": true, "human_review_feedback": [{"key": "human_review", "score": 1.0, "value": "approve"}]}
+
+trace 01a24d6c-ed34-7615-a906-a7f6d907920e
+  multi_agent_supervisor [chain] 0.02s success runtime=api
+    human_review [chain] 0.00s success runtime=api
+      route_after_human_review [chain] 0.00s success runtime=api
+    finalize [chain] 0.00s success runtime=api
+trace dcb691a7-e7c6-42a8-9fdd-8fd264554bd6
+  multi_agent_supervisor [chain] 33.85s success runtime=api
+    plan [chain] 0.00s success runtime=api
+      route_after_plan [chain] 0.00s success runtime=api
+    manage_history [chain] 0.00s success runtime=api
+    assign_research [chain] 0.00s success runtime=api
+    research [chain] 16.16s success runtime=api
+      a2a.delegate_research [chain] 16.14s success runtime=api
+        a2a.fit_task [parser] 0.00s success runtime=api
+        research_agent.a2a_task [chain] 15.98s success runtime=research_agent agent=research
+          research_agent [chain] 15.97s success runtime=research_agent agent=research
+            receive_task [chain] 0.00s success runtime=research_agent agent=research
+              route_after_receive [chain] 0.00s success runtime=research_agent agent=research
+            prefetch [chain] 0.00s success runtime=research_agent agent=research
+            researcher [chain] 2.01s success runtime=research_agent agent=research
+              ChatOllama [llm] 2.01s success runtime=research_agent agent=research
+              tools_condition [chain] 0.00s success runtime=research_agent agent=research
+            tools [chain] 0.24s success runtime=research_agent agent=research
+              search_knowledge_base [tool] 0.24s success runtime=research_agent agent=research
+                search_knowledge_base [tool] 0.23s success
+              get_market_data [tool] 0.12s success runtime=research_agent agent=research
+                get_market_data [tool] 0.11s success
+            researcher [chain] 13.69s success runtime=research_agent agent=research
+              ChatOllama [llm] 13.69s success runtime=research_agent agent=research
+              tools_condition [chain] 0.00s success runtime=research_agent agent=research
+            collect_evidence [chain] 0.00s success runtime=research_agent agent=research
+            compile_findings [chain] 0.01s success runtime=research_agent agent=research
+    verification [chain] 17.65s success runtime=api
+      verification_agent [chain] 17.65s success runtime=api agent=verification
+        receive_findings [chain] 0.00s success runtime=api agent=verification
+        check_claims [chain] 17.62s success runtime=api agent=verification
+          verification.verify [chain] 17.62s success runtime=api agent=verification
+            verification.claims_nli [chain] 13.89s success runtime=api agent=verification
+              ChatOllama [chain] 7.58s success runtime=api agent=verification
+                ChatOllama [llm] 7.58s success runtime=api agent=verification
+              JsonOutputParser [parser] 0.00s success runtime=api agent=verification
+              ChatOllama [chain] 3.91s success runtime=api agent=verification
+                ChatOllama [llm] 3.91s success runtime=api agent=verification
+              JsonOutputParser [parser] 0.00s success runtime=api agent=verification
+              ChatOllama [chain] 2.38s success runtime=api agent=verification
+                ChatOllama [llm] 2.38s success runtime=api agent=verification
+              JsonOutputParser [parser] 0.00s success runtime=api agent=verification
+            verification.logic [chain] 3.73s success runtime=api agent=verification
+              ChatOllama [chain] 3.73s success runtime=api agent=verification
+                ChatOllama [llm] 3.73s success runtime=api agent=verification
+              JsonOutputParser [parser] 0.00s success runtime=api agent=verification
+        assess_evidence [chain] 0.00s success runtime=api agent=verification
+        compose_report [chain] 0.00s success runtime=api agent=verification
+    review [chain] 0.00s success runtime=api
+      route_after_review [chain] 0.00s success runtime=api
+    compose [chain] 0.00s success runtime=api
+    human_review [chain] 0.00s interrupted runtime=api

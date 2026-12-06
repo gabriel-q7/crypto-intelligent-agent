@@ -80,7 +80,7 @@ def compiled(options: PlatformOptions) -> CompiledStateGraph:
         graph_settings=parts.graph_settings, audit=parts.audit, monitor=monitor, max_iterations=parts.max_iterations,
         research_runner=research_runner_for(parts.governance, options.research_transport),
         human_review=options.human_review, routing=options.routing, verify=options.verify,
-        max_revisions=options.max_revisions, platform=True)
+        max_revisions=options.max_revisions, platform=True, model_name=parts.model_name)
 
 
 def make_supervisor(config: RunnableConfig) -> CompiledStateGraph:
