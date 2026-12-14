@@ -8,7 +8,7 @@ FROM langchain/langgraph-api:0.19.3-py3.12
 COPY requirements.txt /deps/app/requirements.txt
 # langgraph-api/cli já vêm da imagem base; o restante segue as restrições da base para não quebrar o servidor.
 RUN grep -vE "^(langgraph-api|langgraph-cli)" /deps/app/requirements.txt > /tmp/requirements-agent-server.txt \
-    && PYTHONDONTWRITEBYTECODE=1 uv pip install --system --no-cache-dir -c /api/constraints.txt \
+    && PYTHONDONTWRITEBYTECODE=1 UV_HTTP_TIMEOUT=120 UV_HTTP_RETRIES=10 uv pip install --system --no-cache-dir -c /api/constraints.txt \
        -r /tmp/requirements-agent-server.txt
 
 COPY pyproject.toml langgraph.json /deps/app/
