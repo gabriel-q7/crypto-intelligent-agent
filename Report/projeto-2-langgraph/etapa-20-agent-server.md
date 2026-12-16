@@ -128,4 +128,6 @@ Um cliente comum (token de `PLATFORM_API_TOKENS`) podia desligar ou contornar a 
 - **Limite**: o dono da thread ainda lê o estado, inclusive a resposta proposta enquanto a revisão está pendente. A
   revisão controla a entrega, não esconde o rascunho de quem consulta a API.
 - **Verificação**: testes em `tests/unit/test_stage4_platform.py` e repetição dos ataques e do fluxo da interface no
-  servidor temporário (em memória). A imagem de produção ainda precisa ser reconstruída (`make platform-up`).
+  servidor temporário (em memória). Depois, com a imagem de produção reconstruída (PostgreSQL + Redis), os ataques
+  foram repetidos com o mesmo resultado e o `make platform-smoke` passou, com a rota A2A
+  ([log](../../docs/evidence/langgraph/etapa-20-agent-server-smoke-auth-fix.log)).
