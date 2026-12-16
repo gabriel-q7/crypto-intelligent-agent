@@ -1,0 +1,2 @@
+# Só para o venv do red team (redteam/garak/.venv). Nunca incluir no requirements.txt da aplicação.
+garak==0.18.0

@@ -19,3 +19,7 @@ data/
 
 # Relatório em PDF gerado localmente (make report)
 docs/*.pdf
+
+# Red team com garak: saída bruta e dados do alvo descartável (o venv já é coberto por .venv/)
+redteam/garak/runs/
+redteam/garak/.data/
