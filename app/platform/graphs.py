@@ -27,10 +27,9 @@ from pydantic import BaseModel, ConfigDict
 
 from app.governance.monitor import RuntimeMonitor
 from app.graph.multi_agent.wiring import RuntimeParts, build_runtime_parts, compile_supervisor, research_runner_for
+from app.platform.assistants import OPTION_KEYS
 
 logger = logging.getLogger(__name__)
-
-OPTION_KEYS = ("routing", "human_review", "verify", "research_transport", "max_revisions")
 
 
 class PlatformOptions(BaseModel):

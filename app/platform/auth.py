@@ -9,6 +9,9 @@ Mesmas regras da API própria do Stage 3, agora sobre os recursos da plataforma:
   Revisores (permissão ``review``) acessam todas, porque decidem sobre turnos de outros usuários.
 - Retomar um ``interrupt()`` (run com ``command.resume``) exige permissão ``review``. O ``reviewer_id`` da decisão é
   sobrescrito com a identidade autenticada: nunca vem do corpo da requisição.
+- Clientes não escolhem a configuração do grafo: a do assistant é imposta em cada run (``enforce_client_run``), e só
+  valem os assistants liberados em ``app/platform/assistants.py``. Também não usam ``command`` nem escrevem no estado
+  da thread, porque os dois permitem pular a revisão humana.
 """
 
 import hmac
@@ -16,6 +19,7 @@ import hmac
 from langgraph_sdk import Auth
 
 from app.config import get_governance_settings
+from app.platform.assistants import client_options
 
 auth = Auth()
 
@@ -64,6 +68,38 @@ def guard_resume(ctx, value: dict) -> None:
         resume["reviewer_id"] = ctx.user.display_name
 
 
+def enforce_client_run(ctx, value: dict) -> None:
+    """Run de cliente: configuração do assistant imposta e ``command`` recusado. Revisores (operadores) ficam livres.
+
+    Impor (em vez de recusar valores diferentes) também desfaz a configuração que a thread guardou de outro run.
+    """
+    if is_reviewer(ctx):
+        return
+    kwargs = value.setdefault("kwargs", {})
+    if kwargs.get("command") or value.get("command"):
+        raise Auth.exceptions.HTTPException(status_code=403, detail="command é restrito a revisores")
+    options = client_options(str(value.get("assistant_id")))
+    if options is None:
+        raise Auth.exceptions.HTTPException(status_code=403, detail="assistant restrito a operadores")
+    if not kwargs.get("config"):
+        kwargs["config"] = {}
+    if not kwargs["config"].get("configurable"):
+        kwargs["config"]["configurable"] = {}
+    kwargs["config"]["configurable"].update(options)
+    if kwargs.get("context"):  # o servidor copia context para configurable
+        kwargs["context"].update(options)
+
+
+def guard_state_write(ctx, value: dict) -> None:
+    """Escrita direta no estado (``POST /threads/{id}/state``): só revisor.
+
+    O servidor a anuncia como ``threads.update`` só com o ``thread_id``; mudança de metadados traz ``metadata`` e
+    cancelamento de run traz ``action``.
+    """
+    if not is_reviewer(ctx) and value.get("metadata") is None and value.get("action") is None:
+        raise Auth.exceptions.HTTPException(status_code=403, detail="só revisores alteram o estado da thread")
+
+
 @auth.authenticate
 async def authenticate(authorization: str | None) -> dict:
     return resolve_user(authorization)
@@ -81,6 +117,13 @@ async def on_thread_create(ctx: Auth.types.AuthContext, value: Auth.types.on.thr
 @auth.on.threads.create_run
 async def on_create_run(ctx: Auth.types.AuthContext, value: Auth.types.on.threads.create_run.value):
     guard_resume(ctx, value)
+    enforce_client_run(ctx, value)
+    return owner_filter(ctx)
+
+
+@auth.on.threads.update
+async def on_thread_update(ctx: Auth.types.AuthContext, value: Auth.types.on.threads.update.value):
+    guard_state_write(ctx, value)
     return owner_filter(ctx)
 
 

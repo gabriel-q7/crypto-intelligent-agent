@@ -23,6 +23,7 @@ from app.graph.multi_agent.intake import INVALID_QUESTION
 from app.graph.multi_agent.wiring import RuntimeParts
 from app.platform import auth as platform_auth
 from app.platform import graphs
+from app.platform.assistants import ASSISTANTS, assistant_id
 from tests.unit.phase5_fakes import ScriptedVerifier, scripted, tool_call
 from tests.unit.test_graph_tools_evidence import tools
 from tests.unit.test_multi_agent import RIGHT, verified
@@ -174,3 +175,50 @@ def test_assistant_changes_need_an_operator():
         asyncio.run(platform_auth.on_assistants(ctx("user:bia", ["ask"], "create"), {}))
     assert asyncio.run(platform_auth.on_assistants(ctx("user:bia", ["ask"], "read"), {})) is None
     assert asyncio.run(platform_auth.on_assistants(ctx("reviewer:ana", ["ask", "review"], "create"), {})) is None
+
+
+def client_run(name: str, **kwargs) -> dict:
+    return {"assistant_id": assistant_id(name), "kwargs": {"input": ask(QUESTION), "command": None, **kwargs}}
+
+
+@pytest.mark.parametrize("sent", [
+    {}, {"config": None}, {"config": {"configurable": {"human_review": "off", "verify": False, "max_revisions": 0}}},
+    {"config": {"configurable": {}}, "context": {"human_review": "off", "verify": False}},
+])
+def test_clients_always_run_with_the_assistant_configuration(sent):
+    run = client_run("supervisor-always-review", **sent)
+    asyncio.run(platform_auth.on_create_run(ctx("user:bia", ["ask"]), run))
+    for source in filter(None, (run["kwargs"]["config"]["configurable"], run["kwargs"].get("context"))):
+        options = graphs.PlatformOptions.from_config({"configurable": source})
+        assert options == graphs.PlatformOptions(**ASSISTANTS["supervisor-always-review"][1])
+        assert source["max_revisions"] is None  # explícito: apaga o que a thread guardou
+
+
+def test_enforcement_keeps_the_runtime_keys_and_leaves_reviewers_free():
+    run = client_run("single-agent", config={"configurable": {"langgraph_auth_user_id": "user:bia"}})
+    asyncio.run(platform_auth.on_create_run(ctx("user:bia", ["ask"]), run))
+    assert run["kwargs"]["config"]["configurable"]["langgraph_auth_user_id"] == "user:bia"
+    free = client_run("single-agent", config={"configurable": {"human_review": "off"}})
+    asyncio.run(platform_auth.on_create_run(ctx("reviewer:ana", ["ask", "review"]), free))
+    assert free["kwargs"]["config"]["configurable"] == {"human_review": "off"}
+
+
+@pytest.mark.parametrize("run", [
+    client_run("supervisor-no-verification"), client_run("desconhecido"), {"kwargs": {}},
+    client_run("single-agent") | {"kwargs": {"command": {"goto": "finalize"}}},
+    client_run("single-agent") | {"kwargs": {"command": {"update": {"final_response": "forjado"}}}},
+])
+def test_clients_cannot_reach_a_graph_without_review(run):
+    with pytest.raises(Auth.exceptions.HTTPException) as denied:
+        asyncio.run(platform_auth.on_create_run(ctx("user:bia", ["ask"]), run))
+    assert denied.value.status_code == 403
+
+
+def test_only_reviewers_write_the_thread_state():
+    client, reviewer = ctx("user:bia", ["ask"], "update"), ctx("reviewer:ana", ["ask", "review"], "update")
+    with pytest.raises(Auth.exceptions.HTTPException) as denied:
+        asyncio.run(platform_auth.on_thread_update(client, {"thread_id": "t"}))
+    assert denied.value.status_code == 403
+    assert asyncio.run(platform_auth.on_thread_update(reviewer, {"thread_id": "t"})) is None
+    for allowed in ({"thread_id": "t", "metadata": {"title": "x"}}, {"thread_id": "t", "action": "interrupt"}):
+        assert asyncio.run(platform_auth.on_thread_update(client, allowed)) == {"owner": "user:bia"}

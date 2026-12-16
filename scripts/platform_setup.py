@@ -8,26 +8,14 @@ duplica. Exige token de operador (um revisor de ``REVIEWER_TOKENS``), porque só
 
 import argparse
 import json
-import uuid
+import sys
+from pathlib import Path
 
 from langgraph_sdk import get_sync_client
 
-GRAPH_ID = "crypto_supervisor"
-NAMESPACE = uuid.UUID("6c1f3a52-7d4e-4f0b-9a51-0c7a2d9e4b10")
-ASSISTANTS = {
-    "supervisor-on-risk": ("Supervisor com verificação; revisão humana só quando há risco (padrão).",
-                           {"routing": "auto", "human_review": "on_risk", "verify": True}),
-    "supervisor-always-review": ("Supervisor com verificação; toda resposta passa por revisor humano.",
-                                 {"routing": "auto", "human_review": "always", "verify": True}),
-    "supervisor-no-verification": ("Configuração B do Stage 2: sempre delega, sem verificação (comparação).",
-                                   {"routing": "delegate", "human_review": "off", "verify": False}),
-    "single-agent": ("Só o agente único (grafo ReAct com verificação), sem especialistas.",
-                     {"routing": "direct", "human_review": "on_risk", "verify": True}),
-}
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-
-def assistant_id(name: str) -> str:
-    return str(uuid.uuid5(NAMESPACE, name))
+from app.platform.assistants import ASSISTANTS, GRAPH_ID, assistant_id  # noqa: E402
 
 
 def ensure_assistants(client) -> dict[str, str]:

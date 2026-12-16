@@ -108,3 +108,24 @@ validação passou. `langgraph dev` (em memória, "noop license") ficou como alt
 - **Verificação**: Testes unitários com servidor simulado (`tests/unit/test_stage4_ui_agent_server.py`) e o `app.py` real contra o servidor: recusa de escopo, troca
   de modo, pausa, aprovação (`revisor-local`) e histórico. Rejeição e edição não foram exercitadas no
   servidor real.
+
+## 8. Correção: cliente conseguia pular a revisão humana (2026-12-16)
+
+Um cliente comum (token de `PLATFORM_API_TOKENS`) podia desligar ou contornar a revisão humana. Reproduzido num
+`langgraph dev` temporário, por três caminhos:
+
+| Caminho | Antes | Depois |
+|---|---|---|
+| `config.configurable` ou `context` com `human_review: "off"` | aceito | a configuração do assistant é imposta |
+| `command` com `goto`/`update` | texto forjado entregue pelo `finalize` | 403 |
+| Configuração guardada na thread por um run anterior | valia nos runs seguintes | sobrescrita em cada run de cliente |
+
+- **`app/platform/auth.py`**: `enforce_client_run` impõe a configuração e recusa `command`; `guard_state_write` recusa
+  a escrita direta no estado da thread (403), por precaução. Revisores continuam livres.
+- **`app/platform/assistants.py`**: catálogo único dos assistants, usado pela autorização e pelo `platform_setup.py`.
+- **Mudança de comportamento**: clientes só usam assistants do catálogo que tenham revisão humana, mais o padrão
+  `crypto_supervisor`. `supervisor-no-verification` e assistants criados fora do catálogo são só para revisores (403).
+- **Limite**: o dono da thread ainda lê o estado, inclusive a resposta proposta enquanto a revisão está pendente. A
+  revisão controla a entrega, não esconde o rascunho de quem consulta a API.
+- **Verificação**: testes em `tests/unit/test_stage4_platform.py` e repetição dos ataques e do fluxo da interface no
+  servidor temporário (em memória). A imagem de produção ainda precisa ser reconstruída (`make platform-up`).
