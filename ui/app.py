@@ -2,6 +2,7 @@
 
 Execução: ``streamlit run ui/app.py`` (local) ou serviço ``ui`` do Docker Compose.
 Configuração: ``BACKEND_URL`` (padrão http://localhost:8000); ``REVIEWER_TOKEN`` habilita as decisões de revisão.
+``BACKEND_KIND=platform`` troca a API FastAPI pelo LangGraph Agent Server (``agent_server.py``).
 
 Modo multiagente (barra lateral): a pergunta vai ao supervisor (``/multi-agent/...``); o progresso chega por SSE
 (status dos agentes, estado da tarefa A2A, resultados intermediários) e, quando a execução pausa para revisão
@@ -12,6 +13,7 @@ agentes nunca chegam aqui: só os eventos públicos da API.
 from datetime import datetime
 
 import streamlit as st
+from agent_server import AgentServerBackend, make_backend
 from backend import Backend, BackendError, verification_summary
 
 STATUS_LABEL = {
@@ -38,8 +40,8 @@ st.set_page_config(page_title="Crypto Intelligence Agent", page_icon="📈", lay
 
 
 @st.cache_resource
-def backend() -> Backend:
-    return Backend()
+def backend() -> Backend | AgentServerBackend:
+    return make_backend()
 
 
 def render_verification(reply: dict) -> None:
@@ -110,7 +112,7 @@ def render_report(report: dict, final: dict) -> None:
 def run_stream(events, placeholder) -> dict | None:
     """Consome o SSE mostrando o progresso; devolve o último evento (final ou pedido de revisão)."""
     last = None
-    with placeholder.status("Supervisor trabalhando (pesquisa via A2A, verificação)...", expanded=True) as box:
+    with placeholder.status("Trabalhando (consulta às fontes e verificação)...", expanded=True) as box:
         for event in events:
             if event["event"] in {"agent_status", "progress", "intermediate_result", "error"}:
                 st.markdown(event_line(event), unsafe_allow_html=True)
@@ -216,7 +218,8 @@ def session_list() -> None:
         when = datetime.fromisoformat(info["last_activity_at"]).astimezone()
         if st.button(session_label(info), key=f"session-{sid}", width="stretch",
                      type="primary" if active else "secondary",
-                     help=f"{info['message_count']} mensagens · última atividade {when:%d/%m %H:%M}"):
+                     help=("" if info["message_count"] is None else f"{info['message_count']} mensagens · ")
+                     + f"última atividade {when:%d/%m %H:%M}"):
             if not active:
                 load_session(sid)
                 st.query_params["session"] = sid
@@ -242,8 +245,7 @@ with st.sidebar:
     session_list()
     st.divider()
     try:
-        health = backend().health()
-        st.caption(f"API: {health['status']} · modelo {health['chat_model']} · snapshots {health.get('market_snapshots')}")
+        st.caption(backend().health_label())
     except BackendError as exc:
         st.error(str(exc))
 
@@ -267,7 +269,10 @@ for message in st.session_state.messages:
         if message.get("report"):
             render_report(message["report"], message.get("final") or {})
 
-if multi_agent:
+# No Agent Server o agente único também roda como run em streaming e pode pausar para revisão.
+streams = multi_agent or backend().always_streams
+
+if streams:
     try:
         pending = backend().pending_review(st.session_state.session_id)
     except BackendError as exc:
@@ -277,13 +282,15 @@ if multi_agent:
         review_panel(st.session_state.session_id, pending)
         st.stop()
 
-if multi_agent and (prompt := st.chat_input("Pergunte ao supervisor multiagente...")):
+if streams and (prompt := st.chat_input("Pergunte ao supervisor multiagente..." if multi_agent
+                                        else "Pergunte sobre criptoativos...")):
     st.session_state.messages.append({"role": "user", "content": prompt, "reply": None})
     with st.chat_message("user"):
         st.markdown(prompt)
     with st.chat_message("assistant"):
         try:
-            last = run_stream(backend().stream_multi_agent(st.session_state.session_id, prompt), st.empty())
+            ask = backend().stream_multi_agent if multi_agent else backend().stream_single_agent
+            last = run_stream(ask(st.session_state.session_id, prompt), st.empty())
         except BackendError as exc:
             st.error(str(exc))
             st.session_state.messages.append({"role": "assistant", "content": f"⚠ {exc}", "reply": None})
@@ -294,7 +301,7 @@ if multi_agent and (prompt := st.chat_input("Pergunte ao supervisor multiagente.
                                           "report": report, "final": last["data"]})
     st.rerun()  # com revisão pendente, o painel aparece no próximo desenho
 
-if not multi_agent and (prompt := st.chat_input("Pergunte sobre criptoativos...")):
+if not streams and (prompt := st.chat_input("Pergunte sobre criptoativos...")):
     st.session_state.messages.append({"role": "user", "content": prompt, "reply": None})
     with st.chat_message("user"):
         st.markdown(prompt)

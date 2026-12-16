@@ -8,6 +8,7 @@ Stage 3 (projeto 2): modo multiagente. ``stream_multi_agent`` e ``submit_review`
 humana quando a execução pausa. O token do revisor (``REVIEWER_TOKEN``) só é enviado nas decisões.
 """
 
+import itertools
 import json
 import os
 from collections.abc import Iterable, Iterator
@@ -34,6 +35,8 @@ class BackendError(RuntimeError):
 
 
 class Backend:
+    always_streams = False  # o agente único responde em JSON (``ask``); só o modo multiagente usa SSE
+
     def __init__(self, base_url: str = DEFAULT_URL, transport: httpx.BaseTransport | None = None) -> None:
         self.http = httpx.Client(base_url=base_url, timeout=TIMEOUT_S, transport=transport)
 
@@ -56,6 +59,10 @@ class Backend:
 
     def health(self) -> dict:
         return self._call("GET", "/health")
+
+    def health_label(self) -> str:
+        health = self.health()
+        return f"API: {health['status']} · modelo {health['chat_model']} · snapshots {health.get('market_snapshots')}"
 
     def create_conversation(self, title: str | None = None) -> dict:
         return self._call("POST", "/conversations", json={"title": title})
@@ -120,13 +127,13 @@ def _error(response: httpx.Response) -> "BackendError":
     return BackendError(f"Erro da API ({response.status_code}): {payload.get('detail')}", response.status_code)
 
 
-def parse_sse(lines: Iterable[str]) -> Iterator[dict]:
-    """Linhas ``event:``/``data:``/``id:`` → um dict por evento (o JSON de ``data`` com ``event`` e ``id``)."""
+def sse_messages(lines: Iterable[str]) -> Iterator[dict]:
+    """Linhas ``event:``/``data:``/``id:`` → ``{"event", "id", "data"}`` por evento, com ``data`` já decodificado."""
     fields: dict[str, str] = {}
-    for line in lines:
+    for line in itertools.chain(lines, [""]):
         if not line.strip():
             if "data" in fields:
-                yield {"event": fields.get("event"), "id": fields.get("id"), **json.loads(fields["data"])}
+                yield {"event": fields.get("event"), "id": fields.get("id"), "data": json.loads(fields["data"])}
             fields = {}
             continue
         if line.startswith(":") or ":" not in line:
@@ -134,8 +141,12 @@ def parse_sse(lines: Iterable[str]) -> Iterator[dict]:
         key, value = line.split(":", 1)
         value = value[1:] if value.startswith(" ") else value
         fields[key] = fields[key] + "\n" + value if key == "data" and key in fields else value
-    if "data" in fields:
-        yield {"event": fields.get("event"), "id": fields.get("id"), **json.loads(fields["data"])}
+
+
+def parse_sse(lines: Iterable[str]) -> Iterator[dict]:
+    """Eventos da API FastAPI: um dict por evento (o JSON de ``data`` com ``event`` e ``id``)."""
+    for message in sse_messages(lines):
+        yield {"event": message["event"], "id": message["id"], **message["data"]}
 
 
 def verification_summary(verification: dict) -> dict:

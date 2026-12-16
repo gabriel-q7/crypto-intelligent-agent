@@ -20,7 +20,7 @@ export
         test test-network test-integration test-all \
         benchmark benchmark-compare clean-data ui ui-logs eval-upload eval eval-local report \
         research-agent research-agent-logs agent-card stage3-demo \
-        platform-build platform-up platform-down platform-logs platform-dev platform-setup platform-smoke \
+        platform-build platform-up platform-down platform-logs platform-dev platform-setup platform-smoke platform-ui \
         ingest-pg vector-compare eval-ma-upload eval-ma eval-ma-local
 
 ## ---------------------------------------------------------------- ambiente
@@ -113,8 +113,12 @@ platform-build: ## Constrói a imagem do LangGraph Agent Server (Dockerfile.agen
 platform-up: ## Sobe Agent Server + PostgreSQL + Redis (API em http://localhost:8123)
 	$(COMPOSE) --profile platform up -d --build agent-server
 
-platform-down: ## Para o Agent Server e o Redis (Postgres continua)
-	$(COMPOSE) --profile platform stop agent-server redis
+platform-ui: ## Sobe a interface ligada ao Agent Server (http://localhost:8502); rode platform-setup antes
+	$(COMPOSE) --profile platform up -d --build ui-platform
+	@echo "UI (Agent Server): http://localhost:$(or $(UI_PLATFORM_HOST_PORT),8502)"
+
+platform-down: ## Para o Agent Server, a interface dele e o Redis (Postgres continua)
+	$(COMPOSE) --profile platform stop ui-platform agent-server redis
 
 platform-logs: ## Logs do Agent Server
 	$(COMPOSE) --profile platform logs -f agent-server

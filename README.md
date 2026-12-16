@@ -138,6 +138,8 @@ API em `http://localhost:8000`; documentação interativa (Swagger) em **`http:/
 
 Streamlit fora do Docker: `pip install -r ui/requirements.txt && BACKEND_URL=http://localhost:8000 streamlit run ui/app.py --client.toolbarMode=minimal` (a flag esconde o botão Deploy; no container ela já vem em `ui/.streamlit/config.toml` e no `CMD`).
 
+Interface sobre o **LangGraph Agent Server** (threads, runs e assistants em vez da API FastAPI): defina `PLATFORM_API_TOKENS` e `REVIEWER_TOKENS` no `.env` (formato `nome:token`), depois `make platform-up`, `make platform-setup` e `make platform-ui`. Abre em **`http://localhost:8502`** e convive com a interface normal. Para decidir revisões humanas por ela, defina `REVIEWER_TOKEN` (só o token do revisor). As conversas ficam nas threads do servidor; as da API (SQLite) não aparecem.
+
 O `ollama-pull` baixa o modelo de chat (`OLLAMA_MODEL`) e o de embeddings (`EMBEDDING_MODEL`) para o volume `ollama_models`; o download acontece uma vez. A aplicação acessa o Ollama pelo nome do serviço (`http://ollama:11434`).
 
 ### Atalhos (Makefile)

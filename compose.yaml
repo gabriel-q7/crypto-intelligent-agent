@@ -129,6 +129,25 @@ services:
       app:
         condition: service_healthy
 
+  # Mesma interface, consumindo o LangGraph Agent Server em vez da API FastAPI (make platform-ui, :8502).
+  ui-platform:
+    build: ./ui
+    profiles: ["platform"]
+    environment:
+      BACKEND_KIND: platform
+      AGENT_SERVER_URL: http://agent-server:8000
+      BACKEND_TIMEOUT: ${BACKEND_TIMEOUT:-600}
+      PLATFORM_ASSISTANT: ${PLATFORM_ASSISTANT:-supervisor-on-risk}
+      # Só o token (sem "nome:"), de PLATFORM_API_TOKENS; o Makefile já o extrai.
+      PLATFORM_USER_TOKEN: ${PLATFORM_USER_TOKEN:-}
+      REVIEWER_TOKEN: ${REVIEWER_TOKEN:-}
+    ports:
+      - "${UI_PLATFORM_HOST_PORT:-8502}:8501"
+    restart: unless-stopped
+    depends_on:
+      agent-server:
+        condition: service_healthy
+
   # Stage 4: PostgreSQL 17 puro com a extensão pgvector (imagem oficial do pgvector, sem a plataforma Supabase).
   # Banco "knowledge" = vector store de produção da base de conhecimento; banco "langgraph" = runtime do Agent
   # Server. Outro Postgres com pgvector (gerenciado, Supabase, RDS...) = trocar as DSNs.

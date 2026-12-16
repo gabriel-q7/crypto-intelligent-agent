@@ -93,3 +93,18 @@ validação passou. `langgraph dev` (em memória, "noop license") ficou como alt
 - segundo turno limpo;
 - recusa sem modelo;
 - autenticação e autorização.
+
+## 7. Interface Streamlit sobre o Agent Server (2026-12-16)
+
+- **`ui/agent_server.py`**: cliente com os mesmos métodos e eventos de `ui/backend.py`, escolhido por
+  `BACKEND_KIND=platform`. Conversa = thread, pergunta = run em streaming, revisão humana = `command.resume` com o
+  token do revisor. O padrão continua sendo a API FastAPI.
+- **Compose**: serviço `ui-platform` (perfil `platform`, porta 8502, `make platform-ui`), ao lado do `ui`.
+- **Erro encontrado no teste real**: a thread guarda a configuração do primeiro run, e ela vence a de outro assistant
+  usado depois na mesma thread. Uma conversa iniciada no `single-agent` ignorava o `supervisor-always-review` e
+  entregava a resposta sem revisão. Correção no cliente: enviar a configuração do assistant em cada run. Outros
+  clientes que alternem assistants na mesma thread precisam fazer o mesmo.
+- **Proteção no cliente**: pergunta nova com revisão pendente é recusada antes do run.
+- **Verificação**: Testes unitários com servidor simulado (`tests/unit/test_stage4_ui_agent_server.py`) e o `app.py` real contra o servidor: recusa de escopo, troca
+  de modo, pausa, aprovação (`revisor-local`) e histórico. Rejeição e edição não foram exercitadas no
+  servidor real.
