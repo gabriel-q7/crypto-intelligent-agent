@@ -23,12 +23,14 @@ Servido em `GET /.well-known/agent-card.json` pelas rotas do SDK (`create_agent_
 | `name` / `version` | `Crypto Research Agent` / `1.0.0` |
 | `supportedInterfaces` | `{url: RESEARCH_A2A_URL, protocolBinding: JSONRPC, protocolVersion: "1.0"}` |
 | `capabilities` | `streaming: true`, `pushNotifications: false` |
+| `securitySchemes` / `securityRequirements` | `bearer` (HTTP `Authorization: Bearer`, segredo `A2A_AUTH_TOKEN`) |
 | `defaultInputModes` / `defaultOutputModes` | `application/json` |
 | `skills` | uma: `crypto-market-research` (tags incluem `read-only`, exemplos de pergunta) |
 | `description` | Escopo e limites: dados públicos de mercado, somente leitura; não acessa carteiras, chaves nem transações |
 
 O cliente baixa o card (`A2ACardResolver`) e o valida antes de enviar qualquer tarefa (`validate_card`): a skill
-`crypto-market-research` e a interface JSON-RPC precisam existir. Card inválido ou ausente vira falha tipada
+`crypto-market-research` e a interface JSON-RPC precisam existir, e toda interface anunciada precisa apontar para
+`RESEARCH_A2A_URL`. Sem essa última regra, um card falso desviaria a tarefa (e o token) para outro host. Card inválido ou ausente vira falha tipada
 `invalid_card`/`unreachable`, nunca uma chamada às cegas.
 
 ## 2. Mensagens e artefato
@@ -76,8 +78,8 @@ Toda falha vira `ResearchDelegationError(kind)`:
 
 | `kind` | Causa |
 |---|---|
-| `unreachable` | serviço fora do ar / erro de rede |
-| `invalid_card` | card sem a skill ou interface esperada |
+| `unreachable` | serviço fora do ar / erro de rede / 401 (token A2A ausente ou diferente) |
+| `invalid_card` | card sem a skill ou interface esperada, ou com interface fora de `RESEARCH_A2A_URL` |
 | `rejected` / `failed` / `canceled` | estado terminal da tarefa A2A |
 | `timeout` | prazo do cliente esgotado (tarefa cancelada no servidor) |
 | `invalid_task` | tarefa do supervisor não cabe no esquema mesmo após o ajuste aos limites (`fit_task`) |
@@ -98,6 +100,7 @@ delegação nunca é tratada como aprovação.
 | `A2A_TASK_TIMEOUT_S` | 600 | prazo da tarefa (cliente e servidor) |
 | `A2A_POLL_INTERVAL_S` | 1 | intervalo do `GetTask` |
 | `A2A_MAX_CONCURRENT_TASKS` | 2 | capacidade do agente; excedente é rejeitado |
+| `A2A_AUTH_TOKEN` | vazio (`make env` gera) | segredo compartilhado; o agente não sobe sem ele e o cliente o envia em todo pedido |
 
 ```bash
 make up                 # app + research-agent + ollama + ui
@@ -112,5 +115,8 @@ make research-agent-logs
 - Acompanhamento por polling: o supervisor vê só o estado mais recente a cada `GetTask`, então passos mais curtos
   que `A2A_POLL_INTERVAL_S` podem não aparecer no stream; o SDK oferece streaming, mas o supervisor é síncrono e chama o cliente assíncrono via
   `asyncio.run` dentro do nó.
-- Sem autenticação entre agentes: os dois serviços só conversam na rede interna do Compose. Em produção seria preciso
-  declarar `securitySchemes` no card e exigir credencial.
+- Autenticação entre agentes (desde 2026-12-17): segredo compartilhado `A2A_AUTH_TOKEN`, enviado como
+  `Authorization: Bearer` e comparado em tempo constante; só o Agent Card e `/health` são públicos. Antes disso o
+  JSON-RPC não tinha autenticação e a porta 8001 era publicada em todas as interfaces do host. Limites: o token é
+  estático, igual para todo cliente e trafega em HTTP sem TLS dentro da rede do Compose; mTLS ou OAuth2 seriam o
+  passo seguinte fora de uma máquina só. A porta é publicada só em `127.0.0.1` (`HOST_BIND`).

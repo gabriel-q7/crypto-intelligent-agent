@@ -1,6 +1,7 @@
 """Configuração da aplicação lida de variáveis de ambiente (.env)."""
 
 import os
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -318,6 +319,9 @@ class GovernanceSettings:
     research_a2a_url: str = "http://localhost:8001"
     a2a_task_timeout_s: float = 600.0
     a2a_poll_interval_s: float = 1.0
+    # Segredo compartilhado supervisor ↔ Research Agent (Authorization: Bearer). O servidor A2A não sobe sem ele;
+    # só o Agent Card e /health ficam públicos.
+    a2a_auth_token: str = ""
     # Tarefas simultâneas aceitas pelo Research Agent; acima disso a tarefa é rejeitada (estado "rejected").
     a2a_max_concurrent_tasks: int = 2
     # Revisão humana antes da entrega: "on_risk" (padrão: só status diferente de complete ou escalonamento),
@@ -352,6 +356,26 @@ def _token_map(raw: str) -> dict[str, str]:
     return {token.strip(): who.strip() for who, token in pairs if who.strip() and token.strip()}
 
 
+# Valores de exemplo de versões antigas do .env.example ("troque-este-token"): nunca valem como segredo.
+PLACEHOLDER_SECRET = re.compile(r"^(troque|change-?me)\b", re.IGNORECASE)
+
+
+def validate_secrets(settings: "GovernanceSettings") -> None:
+    """Falha na carga da configuração quando um segredo é de exemplo ou quando cliente e revisor dividem token.
+
+    ``resolve_user`` confere revisores primeiro: um token nas duas listas daria permissão de revisor ao cliente.
+    """
+    reviewers, clients = settings.reviewers(), settings.api_users()
+    if shared := set(reviewers) & set(clients):
+        names = sorted(clients[t] for t in shared)
+        raise ValueError(f"PLATFORM_API_TOKENS e REVIEWER_TOKENS usam o mesmo token (clientes: {', '.join(names)}); "
+                         "use tokens diferentes (make env gera tokens aleatórios)")
+    named = [("REVIEWER_TOKENS", t) for t in reviewers] + [("PLATFORM_API_TOKENS", t) for t in clients]
+    named.append(("A2A_AUTH_TOKEN", settings.a2a_auth_token))
+    if bad := sorted({var for var, token in named if token and PLACEHOLDER_SECRET.match(token)}):
+        raise ValueError(f"{', '.join(bad)} com valor de exemplo; troque por segredos reais (make env gera tokens aleatórios)")
+
+
 def get_governance_settings() -> GovernanceSettings:
     defaults = GovernanceSettings()
     transport = os.getenv("RESEARCH_TRANSPORT") or defaults.research_transport
@@ -363,6 +387,7 @@ def get_governance_settings() -> GovernanceSettings:
     settings = GovernanceSettings(
         research_transport=transport,
         research_a2a_url=os.getenv("RESEARCH_A2A_URL") or defaults.research_a2a_url,
+        a2a_auth_token=(os.getenv("A2A_AUTH_TOKEN") or defaults.a2a_auth_token).strip(),
         a2a_task_timeout_s=_env_float("A2A_TASK_TIMEOUT_S", defaults.a2a_task_timeout_s),
         a2a_poll_interval_s=_env_float("A2A_POLL_INTERVAL_S", defaults.a2a_poll_interval_s),
         a2a_max_concurrent_tasks=_env_int("A2A_MAX_CONCURRENT_TASKS", defaults.a2a_max_concurrent_tasks),
@@ -380,6 +405,7 @@ def get_governance_settings() -> GovernanceSettings:
         raise ValueError("timeouts devem ser positivos")
     if settings.max_tool_calls_per_task < 1 or settings.a2a_max_concurrent_tasks < 1:
         raise ValueError("limites de execução devem ser >= 1")
+    validate_secrets(settings)
     return settings
 
 

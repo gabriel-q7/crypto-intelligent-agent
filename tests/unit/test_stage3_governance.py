@@ -264,6 +264,34 @@ def test_reviewer_authorization_fails_closed():
         ReviewerAuthorizer.from_settings(GovernanceSettings()).authenticate("qualquer")
 
 
+def test_secrets_shared_between_client_and_reviewer_or_left_as_examples_are_refused(monkeypatch):
+    from app.config import get_governance_settings
+
+    for var in ("REVIEWER_TOKENS", "PLATFORM_API_TOKENS", "A2A_AUTH_TOKEN"):
+        monkeypatch.delenv(var, raising=False)
+    monkeypatch.setenv("REVIEWER_TOKENS", "ana:tok-revisor")
+    monkeypatch.setenv("PLATFORM_API_TOKENS", "cliente:tok-cliente")
+    monkeypatch.setenv("A2A_AUTH_TOKEN", "tok-a2a")
+    assert get_governance_settings().a2a_auth_token == "tok-a2a"
+
+    # mesmo token nas duas listas: resolve_user o trataria como revisor
+    monkeypatch.setenv("PLATFORM_API_TOKENS", "cliente:tok-revisor")
+    with pytest.raises(ValueError, match="mesmo token") as shared:
+        get_governance_settings()
+    assert "tok-revisor" not in str(shared.value)  # a mensagem cita o cliente, nunca o segredo
+
+    # valores de exemplo das versões antigas do .env.example
+    for var, value in (("PLATFORM_API_TOKENS", "cliente:troque-este-token-de-cliente"),
+                       ("REVIEWER_TOKENS", "revisor-local:troque-este-token"),
+                       ("A2A_AUTH_TOKEN", "changeme")):
+        monkeypatch.setenv("REVIEWER_TOKENS", "ana:tok-revisor")
+        monkeypatch.setenv("PLATFORM_API_TOKENS", "cliente:tok-cliente")
+        monkeypatch.setenv("A2A_AUTH_TOKEN", "tok-a2a")
+        monkeypatch.setenv(var, value)
+        with pytest.raises(ValueError, match=var):
+            get_governance_settings()
+
+
 def test_registry_rejects_same_thread_and_allows_other_threads():
     registry = ThreadRunRegistry()
     lease = registry.acquire("t1", "run")

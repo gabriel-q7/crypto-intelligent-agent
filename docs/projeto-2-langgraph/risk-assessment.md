@@ -56,4 +56,5 @@ Este documento foi escrito no Stage 3. Depois dele:
   ([security-governance.md](security-governance.md), seção 4).
 - **Revisão do código de 2026-12-17** ([code-review-2026-12-17.md](code-review-2026-12-17.md)): a resposta proposta
   chega ao solicitante antes da decisão do revisor; o serviço A2A e o PostgreSQL não têm autenticação de rede
-  adequada; o `.env.example` dava o mesmo token a cliente e revisor. Todos abertos.
+  adequada; o `.env.example` dava o mesmo token a cliente e revisor. Esses três foram corrigidos no mesmo dia (seção 5
+  da revisão); a visibilidade do rascunho continua aberta.

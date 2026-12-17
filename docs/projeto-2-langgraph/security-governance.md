@@ -39,7 +39,9 @@ Violação vira `ToolMessage` de erro para o modelo (não exceção) e registro 
 - `check_request_scope`: pedidos imperativos de transação, transferência, compra/venda em nome do usuário, uso de
   carteira ou chave privada são recusados com texto fixo **antes de chamar o modelo**; auditoria `policy_refusal`.
   O padrão evita falsos positivos como "Faça uma análise" ou "pressão de venda".
-- Mensagens A2A: esquemas estritos (ver [a2a-interoperability.md](a2a-interoperability.md)).
+- Mensagens A2A: esquemas estritos e segredo compartilhado `A2A_AUTH_TOKEN` (`Authorization: Bearer`) em todo pedido
+  fora do Agent Card e de `/health` (ver [a2a-interoperability.md](a2a-interoperability.md)).
+- Segredos: tokens de exemplo e o mesmo token para cliente e revisor são recusados na partida (`validate_secrets`).
 
 ## 4. Prompt injection
 

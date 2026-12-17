@@ -84,7 +84,7 @@ Documentação: [a2a-interoperability.md](docs/projeto-2-langgraph/a2a-interoper
 - **LangSmith**: um trace por execução, inclusive através do A2A; avaliação em três granularidades; monitor de produção.
 
 ```bash
-# .env: LANGSMITH_API_KEY (exigida pela imagem do Agent Server), PLATFORM_API_TOKENS e REVIEWER_TOKENS distintos
+# .env: LANGSMITH_API_KEY (exigida pela imagem do Agent Server); tokens e senha: make env
 make platform-up && make ingest-pg && make platform-setup   # servidor, Postgres, Redis, base pgvector e assistants
 make platform-ui                           # interface ligada ao Agent Server (http://localhost:8502)
 make platform-smoke                        # threads, stream, interrupt/resume, 409 e autorização
@@ -156,7 +156,7 @@ Report/
 ## Executar
 
 ```bash
-cp .env.example .env
+make env                              # .env com tokens, senha do PostgreSQL e segredo A2A aleatórios
 docker compose up -d --build app      # sobe Ollama, PostgreSQL/pgvector e o Research Agent, baixa os modelos (1ª vez) e inicia a API
 curl -X POST localhost:8000/knowledge/ingest   # cria a coleção de conhecimento (1ª vez) no backend de VECTOR_BACKEND
 curl -X POST localhost:8000/market-data/ingest -H 'Content-Type: application/json' -d '{}'   # snapshots de mercado (Fase 4)
@@ -165,6 +165,12 @@ curl -X POST localhost:8000/market-data/ingest -H 'Content-Type: application/jso
 No Compose o padrão é `VECTOR_BACKEND=pgvector` (coleção no PostgreSQL, volume `postgres_data`); com `VECTOR_BACKEND=chroma`
 a coleção fica em `./data/chroma`. Um `docker compose up` sem nome de serviço sobe também o Agent Server, o Redis e a
 interface `ui-platform` (desde o commit 5beeca8 não há mais perfil `platform`).
+
+Todas as portas são publicadas só em `127.0.0.1` (`HOST_BIND=0.0.0.0` expõe na rede; a API FastAPI não tem
+autenticação). O PostgreSQL fica sempre local e não tem senha padrão. `make env` gera os segredos que faltam num `.env`
+existente sem sobrescrever nada; se o volume `postgres_data` foi criado com a senha padrão antiga
+(`troque-esta-senha`), aplique a nova com `make postgres-password`. Tokens de exemplo (`troque-...`) e o mesmo token
+em `REVIEWER_TOKENS` e `PLATFORM_API_TOKENS` são recusados na partida.
 
 API em `http://localhost:8000`; documentação interativa (Swagger) em **`http://localhost:8000/docs`**. Interface: **`http://localhost:8501`** (serviço `ui`, sobe com `make up` ou `docker compose up -d --build app ui`).
 
@@ -178,6 +184,8 @@ O `ollama-pull` baixa o modelo de chat (`OLLAMA_MODEL`) e o de embeddings (`EMBE
 
 ```bash
 make help              # lista todos os alvos
+make env               # cria o .env ou completa os segredos que faltam (tokens, senha, A2A), sem sobrescrever
+make postgres-password # aplica o POSTGRES_PASSWORD do .env a um volume criado com outra senha
 make up                # .env (se faltar) + Ollama + modelos + API + interface (:8501)
 make ingest            # cria a coleção de conhecimento (1ª vez)
 make market-ingest     # coleta snapshots reais para o banco SQLite (Fase 4; repita para formar histórico)
@@ -388,7 +396,8 @@ defina `VECTOR_BACKEND=chroma` (ou `PGVECTOR_DSN=postgresql+psycopg://postgres:<
 | `VECTOR_BACKEND` / `PGVECTOR_DSN` | `chroma` (código) e `pgvector` (Compose) / vazio | Backend da base de conhecimento; DSN obrigatório com pgvector |
 | `RESEARCH_TRANSPORT` / `RESEARCH_A2A_URL` | `local` (código) e `a2a` (Compose) / `http://localhost:8001` | Projeto 2: como o supervisor chama o Research Agent |
 | `HITL_MODE` / `REVIEWER_TOKENS` / `REVIEWER_TOKEN` | `on_risk` / vazio / vazio | Projeto 2: revisão humana e revisores autorizados (`nome:token`) |
-| `PLATFORM_API_TOKENS` / `POSTGRES_PASSWORD` | vazio / `troque-esta-senha` (Compose) | Projeto 2: clientes do Agent Server; senha do PostgreSQL. Use tokens diferentes dos revisores |
+| `PLATFORM_API_TOKENS` / `POSTGRES_PASSWORD` / `A2A_AUTH_TOKEN` | vazio (`make env` gera) | Projeto 2: clientes do Agent Server (tokens diferentes dos revisores), senha do PostgreSQL, segredo supervisor ↔ Research Agent |
+| `HOST_BIND` | `127.0.0.1` | Interface do host onde o Compose publica as portas (PostgreSQL fica sempre em `127.0.0.1`) |
 
 As demais variáveis do projeto 2 (limites de execução, A2A, auditoria, LangSmith) estão comentadas no `.env.example`.
 

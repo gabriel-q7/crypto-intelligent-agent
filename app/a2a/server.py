@@ -4,6 +4,10 @@ Execução:
     uvicorn --factory app.a2a.server:create_app --host 0.0.0.0 --port 8001
 Agent Card: GET /.well-known/agent-card.json · JSON-RPC A2A: POST / · saúde: GET /health
 
+Autenticação: todo pedido fora do Agent Card e do ``/health`` exige ``Authorization: Bearer <A2A_AUTH_TOKEN>``
+(segredo compartilhado com o supervisor, comparado em tempo constante); sem ele, 401. O Agent Card anuncia o esquema
+``bearer``. Sem ``A2A_AUTH_TOKEN`` configurado o servidor não sobe (falha fechada).
+
 Ciclo de uma tarefa (``ResearchAgentExecutor.execute``):
 
 1. a tarefa A2A é criada (``submitted``) e devolvida na hora ao cliente (``return_immediately``);
@@ -19,6 +23,7 @@ thread do supervisor).
 """
 
 import asyncio
+import hmac
 import logging
 import threading
 from collections.abc import Callable
@@ -30,7 +35,9 @@ from a2a.server.request_handlers import DefaultRequestHandler
 from a2a.server.routes import add_a2a_routes_to_fastapi, create_agent_card_routes, create_jsonrpc_routes
 from a2a.server.tasks import InMemoryTaskStore, TaskUpdater
 from a2a.types.a2a_pb2 import Part, TaskState
-from fastapi import FastAPI
+from a2a.utils.constants import AGENT_CARD_WELL_KNOWN_PATH
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from google.protobuf.json_format import MessageToDict
 from langsmith import traceable, tracing_context
 
@@ -55,6 +62,8 @@ from app.observability.tracing import A2A_TRACE_KEY, parse_trace_headers
 logger = logging.getLogger(__name__)
 
 AGENT = "research"
+# Rotas sem autenticação: descoberta (Agent Card) e saúde. Nada nelas expõe tarefas, contexto ou resultados.
+PUBLIC_PATHS = frozenset({AGENT_CARD_WELL_KNOWN_PATH, "/health"})
 # runner(tarefa, on_step) → resultado; roda em thread (o subgrafo e as ferramentas são síncronos).
 ResearchFn = Callable[[ResearchTask, Callable[[str], None]], ResearchResult]
 
@@ -234,6 +243,8 @@ def create_app(runner: ResearchFn | None = None, settings: GovernanceSettings | 
 
     configure_logging()
     settings = settings or get_governance_settings()
+    if not settings.a2a_auth_token:
+        raise RuntimeError("A2A_AUTH_TOKEN não configurado: o Research Agent não aceita tarefas sem autenticação")
     if audit is None and runner is None:
         audit = AuditLog(project_path(settings.audit_db_path))
     url = public_url or os.getenv("RESEARCH_A2A_PUBLIC_URL") or settings.research_a2a_url
@@ -245,6 +256,17 @@ def create_app(runner: ResearchFn | None = None, settings: GovernanceSettings | 
     add_a2a_routes_to_fastapi(app, agent_card_routes=create_agent_card_routes(card),
                               jsonrpc_routes=create_jsonrpc_routes(handler, rpc_url="/"))
     app.state.executor = executor
+    expected = f"Bearer {settings.a2a_auth_token}".encode()
+
+    @app.middleware("http")
+    async def require_token(request: Request, call_next):
+        if request.url.path in PUBLIC_PATHS:
+            return await call_next(request)
+        given = request.headers.get("authorization", "").encode()
+        if not hmac.compare_digest(given, expected):
+            return JSONResponse({"detail": "token A2A ausente ou inválido"}, status_code=401,
+                                headers={"WWW-Authenticate": "Bearer"})
+        return await call_next(request)
 
     @app.get("/health", tags=["health"])
     def health() -> dict:

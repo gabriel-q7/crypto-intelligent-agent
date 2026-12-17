@@ -53,8 +53,9 @@ O dono da thread consegue ler o estado dela, inclusive a resposta proposta duran
 entrega, não esconde o rascunho de quem consulta a API.
 
 Os tokens de cliente e de revisor precisam ser **diferentes**: `resolve_user` confere `REVIEWER_TOKENS` primeiro, então
-um token presente nas duas listas vira revisor. Até a revisão de 2026-12-17 o `.env.example` usava o mesmo valor
-nas duas, e quem o copiava dava permissão de revisor a todo cliente. O servidor não recusa essa configuração.
+um token presente nas duas listas viraria revisor. Até 2026-12-17 o `.env.example` usava o mesmo valor nas duas, e quem
+o copiava dava permissão de revisor a todo cliente. Desde então `get_governance_settings` (`validate_secrets`) recusa
+a configuração na partida, assim como tokens de exemplo (`troque-...`, `changeme`), e `make env` gera tokens aleatórios.
 
 Um cliente ainda pode alterar `metadata.owner` de uma thread própria e o assistant padrão (`{}`) segue `HITL_MODE`
 (com `off`, sem revisão). Ver [code-review-2026-12-17.md](code-review-2026-12-17.md).
@@ -86,7 +87,10 @@ em memória, sem PostgreSQL nem Redis, para desenvolvimento.
 - Tudo roda numa máquina, com um modelo local em CPU. Não houve teste de carga nem com várias réplicas.
 - Não há backup nem pooler de conexões para o PostgreSQL.
 - Os tokens são estáticos, sem expiração.
-- O PostgreSQL é publicado no host (`POSTGRES_HOST_PORT`, padrão 5433, em todas as interfaces) com o superusuário
-  `postgres` e senha padrão `troque-esta-senha`; quem alcança a porta lê e altera threads e checkpoints sem passar
-  pela autorização do servidor. O Research Agent (A2A, porta 8001) também é publicado e não exige autenticação.
+- O PostgreSQL é publicado só em `127.0.0.1` (`POSTGRES_HOST_PORT`, padrão 5433) e não tem senha padrão (até
+  2026-12-17 era publicado em todas as interfaces com `troque-esta-senha`). Todos os serviços ainda usam o
+  superusuário `postgres`: quem tem a senha lê e altera threads e checkpoints sem passar pela autorização do servidor.
+  Papéis separados por banco ficam pendentes.
+- As demais portas também são publicadas só em `127.0.0.1` por padrão (`HOST_BIND`). O Research Agent (A2A) exige
+  `A2A_AUTH_TOKEN` ([a2a-interoperability.md](a2a-interoperability.md), seção 6).
 - O contêiner do Agent Server roda como root e todos os serviços recebem o `.env` inteiro (`env_file`).

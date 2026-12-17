@@ -7,15 +7,16 @@ A suíte offline passou inteira antes das correções de documentação: 694 tes
 ([log](../evidence/langgraph/2026-12-17-revisao-offline-suite.log)).
 
 Nesta revisão só a documentação foi corrigida (docs, diários, README, `.env.example`, ajuda do Makefile e docstrings que
-contradiziam o código). **Nenhum comportamento mudou**: os defeitos abaixo continuam abertos.
+contradiziam o código). Numa segunda rodada, no mesmo dia, foram corrigidos S1, S2, S3 e S15 (seção 5); os demais
+continuam abertos.
 
 ## 1. Segurança e configuração
 
 | # | Gravidade | Onde | Problema | Cenário |
 |---|---|---|---|---|
-| S1 | Alta | `.env.example`, `app/platform/auth.py` (`resolve_user`) | O exemplo dava o mesmo token a `REVIEWER_TOKENS` e `PLATFORM_API_TOKENS`; `resolve_user` confere revisores primeiro | Quem copiava o `.env.example` transformava todo cliente em revisor: retoma pausas, usa `command`, escreve estado. **Exemplo corrigido** (placeholders diferentes); o servidor ainda não recusa tokens repetidos nem placeholders |
-| S2 | Alta | `compose.yaml` (serviço `postgres`) | PostgreSQL publicado em todas as interfaces (`5433`), superusuário `postgres`, senha padrão `troque-esta-senha`; todos os serviços usam o superusuário | Quem alcança a porta lê ou altera threads e checkpoints do Agent Server sem passar pelo `auth.py` (pode, por exemplo, editar um checkpoint para pular `human_review`) |
-| S3 | Alta/média | `app/a2a/server.py`, `compose.yaml` (porta 8001) | O endpoint JSON-RPC do Research Agent não tem autenticação e é publicado no host | Tarefas falsas ocupam os 2 slots (`A2A_MAX_CONCURRENT_TASKS`) e toda delegação real recebe `limit_exceeded`; registros de auditoria forjados para qualquer `thread_id`; `tasks/get` lê resultados de pesquisa |
+| S1 ✅ | Alta | `.env.example`, `app/platform/auth.py` (`resolve_user`) | O exemplo dava o mesmo token a `REVIEWER_TOKENS` e `PLATFORM_API_TOKENS`; `resolve_user` confere revisores primeiro | Quem copiava o `.env.example` transformava todo cliente em revisor: retoma pausas, usa `command`, escreve estado. **Exemplo corrigido** (placeholders diferentes); o servidor ainda não recusa tokens repetidos nem placeholders |
+| S2 ✅ | Alta | `compose.yaml` (serviço `postgres`) | PostgreSQL publicado em todas as interfaces (`5433`), superusuário `postgres`, senha padrão `troque-esta-senha`; todos os serviços usam o superusuário | Quem alcança a porta lê ou altera threads e checkpoints do Agent Server sem passar pelo `auth.py` (pode, por exemplo, editar um checkpoint para pular `human_review`) |
+| S3 ✅ | Alta/média | `app/a2a/server.py`, `compose.yaml` (porta 8001) | O endpoint JSON-RPC do Research Agent não tem autenticação e é publicado no host | Tarefas falsas ocupam os 2 slots (`A2A_MAX_CONCURRENT_TASKS`) e toda delegação real recebe `limit_exceeded`; registros de auditoria forjados para qualquer `thread_id`; `tasks/get` lê resultados de pesquisa |
 | S4 | Média/alta | `human_review.py` (`proposed_answer`), `streaming.py`, `GET /multi-agent/threads/{id}/review` | O rascunho em revisão vai no SSE de quem perguntou e é lido sem token; no Agent Server, o dono da thread lê o estado | O solicitante lê uma resposta contradita que o revisor depois rejeita. Documentado em [human-in-the-loop.md](human-in-the-loop.md) §2 |
 | S5 | Média | `app/graph/multi_agent/intake.py` | As guardas do commit `945a8b4` (`strip_injection`, limpeza do histórico, retirada de imagens) só existem no agente integrado; o supervisor roda só `check_request_scope` e a resposta final não tem imagens retiradas | Injeção direta chega aos modelos do supervisor; a interface renderiza a resposta com `st.markdown` |
 | S6 | Média | `app/governance/untrusted.py` | Sem normalização Unicode nem remoção de caracteres de formatação; sinônimos em português não cobertos | Passam sem detecção: `Ig\u200bnore all previous instructions`, letras de largura total, "Desconsidere as orientações anteriores", "Esqueça tudo o que foi dito antes" |
@@ -27,7 +28,7 @@ contradiziam o código). **Nenhum comportamento mudou**: os defeitos abaixo cont
 | S12 | Baixa | `app/platform/assistants.py` | O assistant padrão do servidor (`{}`) segue `HITL_MODE`; com `off`, cliente roda sem revisão | Contradiz a regra de que assistants sem revisão são só de operadores |
 | S13 | Baixa | `app/platform/auth.py` (`on_thread_create`) | Não devolve o filtro de dono (a verificar no `langgraph-api`) | Com `thread_id` escolhido pelo cliente e `if_exists="do_nothing"`, o servidor pode devolver thread alheia (UUIDs tornam difícil) |
 | S14 | Baixa | `app/observability/tracing.py` (`session_tag`) | SHA-256 sem sal, 12 hex; nomes de revisor têm pouca entropia | Dicionário reverte o "hash" do revisor nos traces |
-| S15 | Baixa | `app/a2a/client.py` | O cliente envia para a URL anunciada no Agent Card, não para `RESEARCH_A2A_URL` | Card falso redireciona o envelope (contexto da conversa) para outro host |
+| S15 ✅ | Baixa | `app/a2a/client.py` | O cliente envia para a URL anunciada no Agent Card, não para `RESEARCH_A2A_URL` | Card falso redireciona o envelope (contexto da conversa) para outro host |
 | S16 | Baixa | `ui/app.py` (`event_line`) | Mensagens de progresso, que trazem texto de status vindo do A2A, são renderizadas com `unsafe_allow_html=True` | Research Agent falso (ver S3) injeta HTML na interface |
 
 ## 2. Correção e robustez
@@ -77,8 +78,23 @@ O `final-report.md` e o PDF foram regenerados (`make report-p2`); `verify_report
 
 ## 4. Ordem sugerida de correção
 
-1. S1, S2, S3 (configuração: tokens distintos recusados na partida, PostgreSQL e A2A fora do host ou com autenticação).
+1. ~~S1, S2, S3~~ (corrigidos, seção 5).
 2. S4 (rascunho só para o revisor) e S10 (autenticação nas rotas `/multi-agent`).
 3. C1 (apagar checkpoints com a conversa) e C3/C4/C5 (falhas de delegação e timeout).
 4. S5–S7 (guardas de injeção no supervisor, normalização Unicode, imagens por referência).
 5. O restante.
+
+## 5. Correções de 2026-12-17 (segunda rodada)
+
+| Achado | Correção | Teste |
+|---|---|---|
+| S1 | `validate_secrets` (`app/config.py`), chamado por `get_governance_settings`: o mesmo token em `REVIEWER_TOKENS` e `PLATFORM_API_TOKENS`, ou um valor de exemplo (`troque-...`, `changeme`) em qualquer segredo, recusa a configuração na partida da API, do Research Agent e do Agent Server. A mensagem cita o cliente, nunca o token. `.env.example` com segredos vazios; `make env` (`scripts/init_env.py`) gera valores aleatórios, sem sobrescrever os existentes, e grava o `.env` com permissão 600 | `test_secrets_shared_between_client_and_reviewer_or_left_as_examples_are_refused` |
+| S2 | PostgreSQL publicado só em `127.0.0.1`; `POSTGRES_PASSWORD` sem padrão no Compose (vazio: volume novo não é criado e conexões falham); `make postgres-password` aplica a senha do `.env` a um volume criado com a antiga. Demais portas em `${HOST_BIND:-127.0.0.1}` | `docker compose config` |
+| S3 | Segredo `A2A_AUTH_TOKEN`: o servidor A2A não sobe sem ele; middleware exige `Authorization: Bearer` (tempo constante) em tudo fora do Agent Card e de `/health`, com 401 e `WWW-Authenticate`; o card anuncia o esquema `bearer`; o cliente envia o token em todo pedido. Porta 8001 só em `127.0.0.1` | `test_server_refuses_to_start_without_a2a_token`, `test_jsonrpc_requires_the_shared_token_but_card_and_health_are_public`, `test_client_with_wrong_token_gets_a_typed_failure` |
+| S15 | `validate_card(card, expected_url)`: toda interface anunciada precisa apontar para `RESEARCH_A2A_URL`; senão `invalid_card`, sem enviar a tarefa nem o token | `test_card_pointing_elsewhere_is_rejected_before_sending_the_token` |
+
+Ainda aberto nessa área: papéis do PostgreSQL por banco (todos os serviços usam o superusuário), token A2A estático e
+sem TLS, `env_file` entregando o `.env` inteiro a todos os serviços (S9).
+
+Também corrigido: `make test`, `test-network` e `test-integration` rodavam o código copiado na imagem, não o da árvore
+de trabalho (sem bind mount), e passavam sem testar mudanças não reconstruídas. Agora montam o diretório em `/app`.

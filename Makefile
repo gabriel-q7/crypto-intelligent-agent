@@ -15,7 +15,7 @@ REASONING ?=
 -include .env
 export
 
-.PHONY: help env build up down restart logs ps shell pull-models \
+.PHONY: help env env-file postgres-password build up down restart logs ps shell pull-models \
         ingest health check-api docs market-ingest market-coverage \
         test test-network test-integration test-all \
         benchmark benchmark-compare clean-data ui ui-logs eval-upload eval eval-local report \
@@ -31,13 +31,22 @@ help: ## Lista os alvos disponíveis
 	@echo
 	@echo "Exemplos: make test ARGS=\"-k intent\" | make benchmark MODELS=\"gemma4:e2b qwen2.5:7b\""
 
-env: ## Cria o .env a partir do .env.example (não sobrescreve)
-	@test -f .env && echo ".env já existe (nada alterado)" || (cp .env.example .env && echo ".env criado")
+env: ## Cria o .env (ou completa o existente) com tokens e senha aleatórios; nunca sobrescreve um valor
+	@python3 scripts/init_env.py
+
+env-file:
+	@python3 scripts/init_env.py --create-only
+
+postgres-password: ## Aplica o POSTGRES_PASSWORD do .env a um volume postgres_data criado com outra senha
+	@test -n "$$POSTGRES_PASSWORD" || (echo "POSTGRES_PASSWORD vazio no .env: rode make env" && exit 1)
+	$(COMPOSE) up -d postgres
+	@echo "ALTER USER postgres PASSWORD :'pw';" | PW="$$POSTGRES_PASSWORD" $(COMPOSE) exec -T -e PW postgres \
+		sh -c 'psql -q -U postgres -v ON_ERROR_STOP=1 -v pw="$$PW"' && echo "senha do PostgreSQL atualizada"
 
 build: ## Reconstrói a imagem da aplicação
 	$(COMPOSE) build app
 
-up: env ## Sobe Ollama + modelos + API + interface (API :8000/docs, UI :8501)
+up: env-file ## Sobe Ollama + modelos + API + interface (API :8000/docs, UI :8501)
 	$(COMPOSE) up -d --build app ui
 	@echo "API: $(API_URL)/docs"
 	@echo "UI:  http://localhost:$(or $(UI_HOST_PORT),8501)"
@@ -143,13 +152,13 @@ vector-compare: ## Compara Chroma × pgvector (top-k e distâncias) nas mesmas c
 ## ---------------------------------------------------------------- testes
 
 test: ## Testes offline (sem modelo, sem rede). Filtro: ARGS="-k nome"
-	$(RUN) --no-deps app pytest $(ARGS)
+	$(RUN) --no-deps -v "$$PWD":/app app pytest $(ARGS)
 
 test-network: ## Testes com a API real da CoinPaprika
-	$(RUN) app pytest -m network -v $(ARGS)
+	$(RUN) -v "$$PWD":/app app pytest -m network -v $(ARGS)
 
 test-integration: ## Integração com Ollama + Mem0 + CoinPaprika reais (~35 min em CPU)
-	$(RUN) app pytest -m "integration or network" -v $(ARGS)
+	$(RUN) -v "$$PWD":/app app pytest -m "integration or network" -v $(ARGS)
 
 test-all: test test-integration ## Offline + integração
 

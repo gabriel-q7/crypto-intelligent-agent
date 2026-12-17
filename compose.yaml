@@ -1,8 +1,9 @@
+# Portas publicadas só em 127.0.0.1 por padrão (HOST_BIND=0.0.0.0 expõe na rede; a API FastAPI não tem autenticação).
 services:
   ollama:
     image: ollama/ollama:latest
     ports:
-      - "${OLLAMA_HOST_PORT:-11434}:11434"
+      - "${HOST_BIND:-127.0.0.1}:${OLLAMA_HOST_PORT:-11434}:11434"
     volumes:
       - ollama_models:/root/.ollama
     healthcheck:
@@ -48,19 +49,20 @@ services:
       # Stage 3: supervisor delega a pesquisa ao serviço research-agent pelo protocolo A2A.
       RESEARCH_TRANSPORT: ${RESEARCH_TRANSPORT:-a2a}
       RESEARCH_A2A_URL: http://research-agent:8001
+      A2A_AUTH_TOKEN: ${A2A_AUTH_TOKEN:-}
       REVIEWER_TOKENS: ${REVIEWER_TOKENS:-}
       HITL_MODE: ${HITL_MODE:-on_risk}
       OTEL_INSTRUMENTATION_A2A_SDK_ENABLED: "false"
       # Stage 4: vector store de produção (PostgreSQL + pgvector). VECTOR_BACKEND=chroma volta ao embutido.
       VECTOR_BACKEND: ${VECTOR_BACKEND:-pgvector}
-      PGVECTOR_DSN: postgresql+psycopg://postgres:${POSTGRES_PASSWORD:-troque-esta-senha}@postgres:5432/knowledge
+      PGVECTOR_DSN: postgresql+psycopg://postgres:${POSTGRES_PASSWORD:-}@postgres:5432/knowledge
     volumes:
       # Resultados de benchmark persistidos no host.
       - ./benchmarks/results:/app/benchmarks/results
       # Coleção Chroma persistida no host (POST /knowledge/ingest).
       - ./data:/app/data
     ports:
-      - "${APP_HOST_PORT:-8000}:8000"
+      - "${HOST_BIND:-127.0.0.1}:${APP_HOST_PORT:-8000}:8000"
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=5)"]
       interval: 15s
@@ -77,7 +79,7 @@ services:
         condition: service_healthy
 
   # Stage 3: Research Agent como agente A2A em processo próprio (mesma imagem, ferramentas só de leitura).
-  # Agent Card: http://localhost:8001/.well-known/agent-card.json
+  # Agent Card (público): http://localhost:8001/.well-known/agent-card.json; JSON-RPC exige A2A_AUTH_TOKEN.
   research-agent:
     build: .
     image: crypto-intelligent-agent-app
@@ -93,15 +95,17 @@ services:
       ANONYMIZED_TELEMETRY: "False"
       MEM0_TELEMETRY: "False"
       RESEARCH_A2A_PUBLIC_URL: http://research-agent:8001/
+      # Segredo compartilhado com o supervisor; sem ele o Research Agent não sobe (falha fechada).
+      A2A_AUTH_TOKEN: ${A2A_AUTH_TOKEN:-}
       OTEL_INSTRUMENTATION_A2A_SDK_ENABLED: "false"
       # Stage 4: vector store de produção (PostgreSQL + pgvector). VECTOR_BACKEND=chroma volta ao embutido.
       VECTOR_BACKEND: ${VECTOR_BACKEND:-pgvector}
-      PGVECTOR_DSN: postgresql+psycopg://postgres:${POSTGRES_PASSWORD:-troque-esta-senha}@postgres:5432/knowledge
+      PGVECTOR_DSN: postgresql+psycopg://postgres:${POSTGRES_PASSWORD:-}@postgres:5432/knowledge
     volumes:
       # Snapshots (SQLite somente leitura), coleção Chroma e trilha de auditoria compartilhada.
       - ./data:/app/data
     ports:
-      - "${RESEARCH_AGENT_HOST_PORT:-8001}:8001"
+      - "${HOST_BIND:-127.0.0.1}:${RESEARCH_AGENT_HOST_PORT:-8001}:8001"
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health', timeout=5)"]
       interval: 15s
@@ -123,7 +127,7 @@ services:
       # Stage 3: token do revisor humano (precisa estar em REVIEWER_TOKENS da API)
       REVIEWER_TOKEN: ${REVIEWER_TOKEN:-}
     ports:
-      - "${UI_HOST_PORT:-8501}:8501"
+      - "${HOST_BIND:-127.0.0.1}:${UI_HOST_PORT:-8501}:8501"
     restart: unless-stopped
     depends_on:
       app:
@@ -143,7 +147,7 @@ services:
       PLATFORM_USER_TOKEN: ${PLATFORM_USER_TOKEN:-}
       REVIEWER_TOKEN: ${REVIEWER_TOKEN:-}
     ports:
-      - "${UI_PLATFORM_HOST_PORT:-8502}:8501"
+      - "${HOST_BIND:-127.0.0.1}:${UI_PLATFORM_HOST_PORT:-8502}:8501"
     restart: unless-stopped
     depends_on:
       agent-server:
@@ -155,12 +159,15 @@ services:
   postgres:
     image: pgvector/pgvector:0.8.2-pg17
     environment:
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-troque-esta-senha}
+      # Sem valor padrão: com POSTGRES_PASSWORD vazio o volume novo não é criado e as conexões falham (make env
+      # gera uma senha aleatória).
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./deploy/postgres/init-crypto.sql:/docker-entrypoint-initdb.d/zz-crypto.sql:ro
+    # Só na interface local do host (HOST_BIND não vale aqui): o banco não tem autorização por usuário da aplicação.
     ports:
-      - "${POSTGRES_HOST_PORT:-5433}:5432"
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5433}:5432"
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "postgres", "-h", "localhost"]
       interval: 5s
@@ -193,7 +200,7 @@ services:
       - path: .env
         required: false
     environment:
-      DATABASE_URI: postgres://postgres:${POSTGRES_PASSWORD:-troque-esta-senha}@postgres:5432/langgraph?sslmode=disable
+      DATABASE_URI: postgres://postgres:${POSTGRES_PASSWORD:-}@postgres:5432/langgraph?sslmode=disable
       REDIS_URI: redis://redis:6379
       OLLAMA_BASE_URL: http://ollama:11434
       OLLAMA_MODEL: ${OLLAMA_MODEL:-gemma4:e2b}
@@ -203,18 +210,19 @@ services:
       MEM0_TELEMETRY: "False"
       RESEARCH_TRANSPORT: ${RESEARCH_TRANSPORT:-a2a}
       RESEARCH_A2A_URL: http://research-agent:8001
+      A2A_AUTH_TOKEN: ${A2A_AUTH_TOKEN:-}
       REVIEWER_TOKENS: ${REVIEWER_TOKENS:-}
       PLATFORM_API_TOKENS: ${PLATFORM_API_TOKENS:-}
       HITL_MODE: ${HITL_MODE:-on_risk}
       OTEL_INSTRUMENTATION_A2A_SDK_ENABLED: "false"
       # Stage 4: vector store de produção (PostgreSQL + pgvector). VECTOR_BACKEND=chroma volta ao embutido.
       VECTOR_BACKEND: ${VECTOR_BACKEND:-pgvector}
-      PGVECTOR_DSN: postgresql+psycopg://postgres:${POSTGRES_PASSWORD:-troque-esta-senha}@postgres:5432/knowledge
+      PGVECTOR_DSN: postgresql+psycopg://postgres:${POSTGRES_PASSWORD:-}@postgres:5432/knowledge
     volumes:
       # Snapshots SQLite (somente leitura pelas ferramentas), auditoria e fallback Chroma.
       - ./data:/deps/app/data
     ports:
-      - "${AGENT_SERVER_HOST_PORT:-8123}:8000"
+      - "${HOST_BIND:-127.0.0.1}:${AGENT_SERVER_HOST_PORT:-8123}:8000"
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/ok', timeout=5)"]
       interval: 15s

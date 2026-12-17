@@ -2,7 +2,8 @@
 
 Fluxo (``A2AResearchRunner``):
 
-1. busca e valida o Agent Card (skill ``crypto-market-research``, JSON de entrada e saída);
+1. busca e valida o Agent Card (skill ``crypto-market-research``, JSON de entrada e saída, interface na mesma URL
+   configurada em ``RESEARCH_A2A_URL``); todo pedido leva ``Authorization: Bearer <A2A_AUTH_TOKEN>``;
 2. envia a mensagem com ``return_immediately=True``: a resposta é a tarefa em ``submitted`` (``task_id``), com
    ``context_id`` = thread do supervisor;
 3. acompanha a tarefa por ``tasks/get`` (polling) até um estado terminal ou ``A2A_TASK_TIMEOUT_S`` (aí pede
@@ -94,12 +95,14 @@ class A2AResearchRunner:
         except ValueError as exc:  # nunca derrubar a execução: vira falha tipada e escalonamento
             raise ResearchDelegationError("invalid_task", f"tarefa fora do esquema A2A: {exc}") from exc
         async with self._http() as http:
+            if self.settings.a2a_auth_token:  # segredo compartilhado; o servidor recusa pedidos sem ele (401)
+                http.headers["Authorization"] = f"Bearer {self.settings.a2a_auth_token}"
             try:
                 card = await A2ACardResolver(http, self.url).get_agent_card()
             except Exception as exc:
                 raise ResearchDelegationError("unreachable", f"Agent Card indisponível em {self.url}: {exc}") from exc
             try:
-                validate_card(card)
+                validate_card(card, expected_url=self.url)
             except ValueError as exc:
                 raise ResearchDelegationError("invalid_card", str(exc)) from exc
             client = ClientFactory(ClientConfig(streaming=False, polling=True, httpx_client=http)).create(card)

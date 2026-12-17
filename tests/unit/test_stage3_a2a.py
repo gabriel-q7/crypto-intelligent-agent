@@ -40,7 +40,9 @@ from tests.unit.test_graph_tools_evidence import tools
 from tests.unit.test_multi_agent import NOW, RIGHT, verified
 
 URL = "http://research.test"
-FAST = GovernanceSettings(a2a_poll_interval_s=0.01, a2a_task_timeout_s=5)
+SECRET = "segredo-a2a-de-teste"
+AUTH = {"Authorization": f"Bearer {SECRET}"}
+FAST = GovernanceSettings(a2a_auth_token=SECRET, a2a_poll_interval_s=0.01, a2a_task_timeout_s=5)
 TASK = ResearchTask(query="Qual é o preço do BTC?", objective="o", assets=["BTC"], expected_sources=["api"])
 
 
@@ -108,7 +110,7 @@ def test_invalid_task_payload_is_rejected_by_the_server(tmp_path):
     app, audit = server(tmp_path, lambda task, on_step: ok_result(task))
 
     async def send(parts):
-        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url=URL) as http:
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url=URL, headers=AUTH) as http:
             card = await A2ACardResolver(http, URL).get_agent_card()
             client = ClientFactory(ClientConfig(streaming=False, polling=False, httpx_client=http)).create(card)
             message = Message(role=Role.ROLE_USER, message_id="m1", context_id="t1", parts=parts)
@@ -139,7 +141,7 @@ def test_server_side_timeout_fails_the_task(tmp_path):
         time.sleep(0.5)
         return ok_result(task)
 
-    app, _ = server(tmp_path, slow, GovernanceSettings(a2a_task_timeout_s=0.1))
+    app, _ = server(tmp_path, slow, GovernanceSettings(a2a_auth_token=SECRET, a2a_task_timeout_s=0.1))
     with pytest.raises(ResearchDelegationError) as err:
         delegate(client_for(app))
     assert err.value.kind == "failed" and "timeout" in str(err.value)
@@ -152,7 +154,8 @@ def test_client_side_timeout_cancels_the_task(tmp_path):
 
     app, _ = server(tmp_path, slow)
     with pytest.raises(ResearchDelegationError) as err:
-        delegate(client_for(app, GovernanceSettings(a2a_poll_interval_s=0.01, a2a_task_timeout_s=0.1)))
+        delegate(client_for(app, GovernanceSettings(a2a_auth_token=SECRET, a2a_poll_interval_s=0.01,
+                                                    a2a_task_timeout_s=0.1)))
     assert err.value.kind == "timeout"
 
 
@@ -161,7 +164,7 @@ def test_capacity_limit_rejects_concurrent_tasks(tmp_path):
         time.sleep(0.3)
         return ok_result(task)
 
-    settings = GovernanceSettings(a2a_poll_interval_s=0.01, a2a_max_concurrent_tasks=1)
+    settings = GovernanceSettings(a2a_auth_token=SECRET, a2a_poll_interval_s=0.01, a2a_max_concurrent_tasks=1)
     app, _ = server(tmp_path, slow, settings)
     runner = client_for(app, settings)
 
@@ -176,7 +179,7 @@ def test_capacity_limit_rejects_concurrent_tasks(tmp_path):
 
 
 def test_unreachable_agent_is_a_typed_failure():
-    runner = A2AResearchRunner("http://127.0.0.1:9", GovernanceSettings(a2a_task_timeout_s=1))
+    runner = A2AResearchRunner("http://127.0.0.1:9", GovernanceSettings(a2a_auth_token=SECRET, a2a_task_timeout_s=1))
     with pytest.raises(ResearchDelegationError) as err:
         delegate(runner)
     assert err.value.kind == "unreachable"
@@ -272,3 +275,45 @@ def test_unexpected_client_errors_become_typed_delegation_failures():
     with pytest.raises(ResearchDelegationError) as err:
         delegate(A2AResearchRunner(URL, FAST, http_client_factory=broken_http))
     assert err.value.kind == "error" and "RuntimeError" in str(err.value)
+
+
+# --------------------------------------------------------------------------- autenticação (segredo compartilhado)
+
+
+def test_server_refuses_to_start_without_a2a_token(tmp_path):
+    with pytest.raises(RuntimeError, match="A2A_AUTH_TOKEN"):
+        server(tmp_path, lambda task, on_step: ok_result(task), GovernanceSettings())
+
+
+def test_jsonrpc_requires_the_shared_token_but_card_and_health_are_public(tmp_path):
+    app, audit = server(tmp_path, lambda task, on_step: ok_result(task))
+    http = TestClient(app)
+    card = http.get("/.well-known/agent-card.json")
+    assert card.status_code == 200 and "bearer" in card.json()["securitySchemes"]
+    assert http.get("/health").status_code == 200
+    body = {"jsonrpc": "2.0", "id": 1, "method": "GetTask", "params": {"id": "qualquer"}}
+    for headers in ({}, {"Authorization": "Bearer errado"}, {"Authorization": SECRET}):
+        response = http.post("/", json=body, headers=headers)
+        assert response.status_code == 401 and response.headers["www-authenticate"] == "Bearer"
+    assert http.post("/", json=body, headers=AUTH).status_code != 401
+    assert audit.list() == []  # pedido recusado não chega ao executor nem à auditoria
+
+
+def test_client_with_wrong_token_gets_a_typed_failure(tmp_path):
+    app, audit = server(tmp_path, lambda task, on_step: ok_result(task))
+    wrong = GovernanceSettings(a2a_auth_token="outro-segredo", a2a_poll_interval_s=0.01, a2a_task_timeout_s=5)
+    with pytest.raises(ResearchDelegationError) as err:
+        delegate(client_for(app, wrong))
+    assert err.value.kind == "unreachable" and "401" in str(err.value)
+    assert audit.list() == []
+
+
+def test_card_pointing_elsewhere_is_rejected_before_sending_the_token(tmp_path):
+    # card falso/comprometido anunciando outro host: o cliente não envia a tarefa (nem o Authorization) para lá
+    audit = AuditLog(tmp_path / "audit.sqlite3")
+    app = create_app(runner=lambda task, on_step: ok_result(task), settings=FAST, audit=audit,
+                     public_url="http://atacante.example/")
+    with pytest.raises(ResearchDelegationError) as err:
+        delegate(client_for(app))
+    assert err.value.kind == "invalid_card" and "atacante.example" in str(err.value)
+    assert audit.list() == []
