@@ -59,7 +59,9 @@ chamada sem resultado nem resultado sem chamada. Testado com 25 turnos e com cha
 - Falha do Mem0 vira limitação da resposta, como no projeto-base.
 
 O resumo e as memórias continuam produzidos pela manutenção do projeto-base (Fase 3) a partir do SQLite de
-conversas; o grafo só lê. Isso depende do serviço da aplicação gravar os turnos (Etapa 7).
+conversas; o grafo só lê. Isso depende do serviço da aplicação gravar os turnos (Etapa 7, parcial): a API
+`/multi-agent` grava os turnos no SQLite, mas o supervisor servido (`compile_supervisor`, usado pela API e pelo Agent
+Server) não recebe Mem0.
 
 ## 3. Evidência alinhada ao contexto (decisão de 2026-11-28)
 

@@ -1,4 +1,4 @@
-"""Ferramenta de busca semântica na base de conhecimento local (Chroma)."""
+"""Ferramenta de busca semântica na base de conhecimento (Chroma ou pgvector, conforme ``VECTOR_BACKEND``)."""
 
 import json
 from collections.abc import Callable

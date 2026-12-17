@@ -99,7 +99,9 @@ validação passou. `langgraph dev` (em memória, "noop license") ficou como alt
 - **`ui/agent_server.py`**: cliente com os mesmos métodos e eventos de `ui/backend.py`, escolhido por
   `BACKEND_KIND=platform`. Conversa = thread, pergunta = run em streaming, revisão humana = `command.resume` com o
   token do revisor. O padrão continua sendo a API FastAPI.
-- **Compose**: serviço `ui-platform` (perfil `platform`, porta 8502, `make platform-ui`), ao lado do `ui`.
+- **Compose**: serviço `ui-platform` (perfil `platform`, porta 8502, `make platform-ui`), ao lado do `ui`. (Nota de
+  2026-12-17: o perfil `platform` foi removido no commit `5beeca8`; um `docker compose up` sem serviço sobe também o
+  Agent Server, o Redis e a `ui-platform`.)
 - **Erro encontrado no teste real**: a thread guarda a configuração do primeiro run, e ela vence a de outro assistant
   usado depois na mesma thread. Uma conversa iniciada no `single-agent` ignorava o `supervisor-always-review` e
   entregava a resposta sem revisão. Correção no cliente: enviar a configuração do assistant em cada run. Outros

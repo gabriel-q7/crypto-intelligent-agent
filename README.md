@@ -7,7 +7,7 @@ Aplicação HTTP (FastAPI) com LangChain e Ollama para análise de criptoativos,
 | | Projeto 1 — LangChain (Fases 1 a 5) | Projeto 2 — LangGraph (Etapas 0 a 25) |
 |---|---|---|
 | O que é | O agente descrito abaixo: chain, ferramentas, memória, SQL/RAG, agente integrado verificado | Evolução do agente para `StateGraph` explícito, checkpointer, gestão de histórico e Reflexion × ReAct; Stage 2: supervisor hierárquico com agentes de pesquisa e verificação; Stage 3: A2A, SSE, revisão humana, governança; Stage 4: Agent Server, pgvector, LangSmith, monitoramento |
-| Código | `app/` (exceto `app/graph/`) | `app/graph/`, `app/a2a/`, `app/governance/`, `app/platform/`, importando ferramentas, verificação e memória do projeto 1 |
+| Código | `app/` (exceto `app/graph/`, `app/a2a/`, `app/governance/` e `app/platform/`) | `app/graph/`, `app/a2a/`, `app/governance/`, `app/platform/`, importando ferramentas, verificação e memória do projeto 1 |
 | Diário | [Report/projeto-1-langchain/](Report/projeto-1-langchain/) | [Report/projeto-2-langgraph/](Report/projeto-2-langgraph/) |
 | Documentação | [docs/](docs/) | [docs/projeto-2-langgraph/](docs/projeto-2-langgraph/) |
 | Relatório final | `docs/final-report.md` + PDF (`make report`) | `docs/projeto-2-langgraph/final-report.md` + PDF (`make report-p2`) |
@@ -28,8 +28,9 @@ pergunta → supervisor.plan ─┬─ simples → grafo ReAct de agente único 
 
 Supervisor com checkpointer SQLite (thread `<sessão>:multi_agent`); especialistas em subgrafos com persistência por
 invocação, comunicação só por contratos Pydantic, estado privado (mensagens, chamadas de ferramenta, contexto do RAG)
-fora do estado compartilhado. Mesmo Ollama, ferramentas, verificador e Mem0 do agente único; API e Streamlit sem
-mudança. Código em `app/graph/multi_agent/`; documentação em
+fora do estado compartilhado. Mesmo Ollama, ferramentas e verificador do agente único. No Stage 2 a API e o Streamlit
+não mudaram (a exposição veio no Stage 3); o Mem0 só entra quando o grafo é montado com `memory=`, não na API
+`/multi-agent` nem no Agent Server. Código em `app/graph/multi_agent/`; documentação em
 [docs/projeto-2-langgraph/multi-agent-architecture.md](docs/projeto-2-langgraph/multi-agent-architecture.md),
 [agent-cooperation-protocol.md](docs/projeto-2-langgraph/agent-cooperation-protocol.md),
 [orchestrator-comparison-autogen.md](docs/projeto-2-langgraph/orchestrator-comparison-autogen.md),
@@ -83,7 +84,9 @@ Documentação: [a2a-interoperability.md](docs/projeto-2-langgraph/a2a-interoper
 - **LangSmith**: um trace por execução, inclusive através do A2A; avaliação em três granularidades; monitor de produção.
 
 ```bash
-make platform-up && make platform-setup    # servidor, Postgres, Redis e assistants (tokens no .env)
+# .env: LANGSMITH_API_KEY (exigida pela imagem do Agent Server), PLATFORM_API_TOKENS e REVIEWER_TOKENS distintos
+make platform-up && make ingest-pg && make platform-setup   # servidor, Postgres, Redis, base pgvector e assistants
+make platform-ui                           # interface ligada ao Agent Server (http://localhost:8502)
 make platform-smoke                        # threads, stream, interrupt/resume, 409 e autorização
 make eval-ma PREFIX=minha-avaliacao        # avaliação multiagente no LangSmith
 make monitor ARGS="--environment production --hours 24 --name resumo"
@@ -130,17 +133,21 @@ app/
   a2a/               projeto 2, Stage 3: Agent Card, servidor e cliente A2A do Research Agent
   platform/          projeto 2, Stage 4: grafo, assistants e autorização do Agent Server
   governance/        projeto 2, Stage 3: políticas, injeção, monitor, auditoria, concorrência, autorização
-ui/                  Fase 5: interface Streamlit (só consome a API)
-evaluation/          dataset de avaliação versionado (phase5_dataset.json)
   memory/            memória de conversa limitada
-  observability/     callbacks de rastreamento e logging
+  observability/     callbacks de rastreamento e logging; projeto 2: metadados de trace do LangSmith
   services/          LLM, validação, grounding, verificação da CoinPaprika, benchmark
+ui/                  Streamlit: sobre a API (app.py, :8501) ou sobre o Agent Server (agent_server.py, :8502)
+evaluation/          dataset de avaliação versionado (phase5_dataset.json)
+deploy/postgres/     projeto 2, Stage 4: inicialização dos bancos knowledge (pgvector) e langgraph
+scripts/             ingestão, demonstração do Stage 3, setup/smoke do Agent Server, tráfego, monitor, relatórios
+redteam/garak/       projeto 2: piloto de red team (prompt injection) contra o agente integrado
+langgraph.json       projeto 2, Stage 4: grafos e autenticação do Agent Server (imagem: Dockerfile.agent-server)
 knowledge/corpus/    corpus local (conceitos, sem preços)
 benchmarks/          perguntas e resultados do benchmark de modelos
 tests/unit/          offline (LLM falso, API simulada)
 tests/integration/   Ollama (marcador integration) e internet (marcador network)
 docs/                projeto 1: arquitetura, decisões, prompts, confiabilidade, evidências
-  projeto-2-langgraph/   projeto 2: grafo, persistência, histórico, ReAct × Reflexion, multiagente
+  projeto-2-langgraph/   projeto 2: grafo, persistência, histórico, Reflexion, multiagente, A2A, HITL, governança, Agent Server, LangSmith
 Report/
   projeto-1-langchain/   diário por fase (Fases 1 a 5) e capítulos do relatório final
   projeto-2-langgraph/   diário por etapa (Etapas 0 a 25) e capítulos do relatório final
@@ -150,10 +157,14 @@ Report/
 
 ```bash
 cp .env.example .env
-docker compose up -d --build app      # sobe Ollama, baixa os modelos (1ª vez) e inicia a API
-curl -X POST localhost:8000/knowledge/ingest   # cria a coleção Chroma (1ª vez; fica em ./data/chroma)
+docker compose up -d --build app      # sobe Ollama, PostgreSQL/pgvector e o Research Agent, baixa os modelos (1ª vez) e inicia a API
+curl -X POST localhost:8000/knowledge/ingest   # cria a coleção de conhecimento (1ª vez) no backend de VECTOR_BACKEND
 curl -X POST localhost:8000/market-data/ingest -H 'Content-Type: application/json' -d '{}'   # snapshots de mercado (Fase 4)
 ```
+
+No Compose o padrão é `VECTOR_BACKEND=pgvector` (coleção no PostgreSQL, volume `postgres_data`); com `VECTOR_BACKEND=chroma`
+a coleção fica em `./data/chroma`. Um `docker compose up` sem nome de serviço sobe também o Agent Server, o Redis e a
+interface `ui-platform` (desde o commit 5beeca8 não há mais perfil `platform`).
 
 API em `http://localhost:8000`; documentação interativa (Swagger) em **`http://localhost:8000/docs`**. Interface: **`http://localhost:8501`** (serviço `ui`, sobe com `make up` ou `docker compose up -d --build app ui`).
 
@@ -177,14 +188,22 @@ make test-integration  # Ollama + Mem0 + CoinPaprika reais
 make benchmark MODELS="gemma4:e2b qwen2.5:7b" REASONING=off
 make eval PREFIX=fase5   # experimento no LangSmith (exige LANGSMITH_API_KEY) | make eval-local
 make logs | make restart | make down
-make clean-data CONFIRM=yes   # apaga conversas, memórias, snapshots e coleção em ./data
+make clean-data CONFIRM=yes   # apaga conversas, checkpoints, memórias, snapshots e coleção Chroma em ./data
+                              # (a coleção pgvector e data/audit.sqlite3 ficam)
+
+# Projeto 2
+make research-agent | make agent-card | make stage3-demo        # Stage 3: Research Agent A2A e demonstração
+make platform-up | platform-setup | platform-ui | platform-smoke | platform-down   # Stage 4: Agent Server
+make ingest-pg | make vector-compare                            # base de conhecimento no pgvector
+make eval-ma PREFIX=... | make eval-ma-local | make production-traffic | make monitor
+make report-p2                                                  # relatório consolidado do projeto 2
 ```
 
 ## Endpoints
 
 | Método e rota | Fase | Descrição |
 |---|---|---|
-| `GET /health` | — | Ollama acessível, modelos baixados, coleção Chroma, sessões ativas |
+| `GET /health` | — | Ollama acessível, modelos baixados, coleção de conhecimento, sessões ativas |
 | `GET /health/coinpaprika` | 2 | Verificação **real** da integração (ticker, OHLCV, perfil, global e os erros esperados) |
 | `POST /analyze` | 1 | Plano de análise + resposta mínima (`composition`: `lcel` ou `imperative`) |
 | `POST /analyze/batch` | 1 | Várias perguntas; falhas isoladas por item |
@@ -197,10 +216,10 @@ make clean-data CONFIRM=yes   # apaga conversas, memórias, snapshots e coleçã
 | `POST /conversations/{id}/messages` | 3 | Envia uma mensagem: intenção, contexto, execução e resposta com evidências |
 | `GET /conversations/{id}/messages` | 3 | Histórico ordenado (`after_seq`, `limit`) |
 | `GET /conversations/{id}/summary` | 3 | Resumo incremental da sessão e fatos preservados |
-| `DELETE /conversations/{id}` | 3 | Apaga a conversa (SQLite) e suas memórias (Chroma) |
+| `DELETE /conversations/{id}` | 3 | Apaga a conversa (SQLite) e suas memórias (Chroma); os checkpoints do LangGraph da sessão não são apagados |
 | `POST /route` | 2 | Roteamento: mercado (sequencial), comparação (paralela), conhecimento ou DeFi (indisponível); `router`: `modern` ou `legacy` |
 | `GET /knowledge/search?q=` | 2 | Busca semântica na base local |
-| `POST /knowledge/ingest` | 2 | Recria a coleção Chroma a partir de `knowledge/corpus` |
+| `POST /knowledge/ingest` | 2 | Recria a coleção de conhecimento (Chroma ou pgvector, conforme `VECTOR_BACKEND`) a partir de `knowledge/corpus` |
 | `POST /market-data/ingest` | 4 | Coleta snapshots reais da CoinPaprika para o SQLite (`{"assets": [...]}` ou lista padrão) |
 | `GET /market-data/coverage` | 4 | Ativos, quantidade de snapshots e janela de tempo coberta |
 | `GET /market-data/snapshots` | 4 | Snapshots armazenados (`symbol`, `limit`) |
@@ -329,6 +348,10 @@ pip install -r requirements.txt
 OLLAMA_BASE_URL=http://localhost:11434 uvicorn app.main:app --reload
 ```
 
+O `.env.example` traz `VECTOR_BACKEND=pgvector` e `RESEARCH_TRANSPORT=a2a`, que pedem serviços do Compose. Fora dele,
+defina `VECTOR_BACKEND=chroma` (ou `PGVECTOR_DSN=postgresql+psycopg://postgres:<senha>@localhost:5433/knowledge` com
+`docker compose up -d postgres`) e `RESEARCH_TRANSPORT=local` (ou rode o Research Agent e aponte `RESEARCH_A2A_URL`).
+
 ## Configuração (`.env`)
 
 | Variável | Padrão | Descrição |
@@ -362,6 +385,12 @@ OLLAMA_BASE_URL=http://localhost:11434 uvicorn app.main:app --reload
 | `VERIFICATION_COHERENCE_LLM` / `VERIFICATION_EVIDENCE_PER_CLAIM` | `true` / `3` | Checagem de coerência por LLM; evidências comparadas por afirmação |
 | `UI_HOST_PORT` / `BACKEND_TIMEOUT` | `8501` / `600` | Porta da interface; timeout (s) da interface ao chamar a API |
 | `OLLAMA_HOST_PORT` / `APP_HOST_PORT` | `11434` / `8000` | Portas publicadas no host |
+| `VECTOR_BACKEND` / `PGVECTOR_DSN` | `chroma` (código) e `pgvector` (Compose) / vazio | Backend da base de conhecimento; DSN obrigatório com pgvector |
+| `RESEARCH_TRANSPORT` / `RESEARCH_A2A_URL` | `local` (código) e `a2a` (Compose) / `http://localhost:8001` | Projeto 2: como o supervisor chama o Research Agent |
+| `HITL_MODE` / `REVIEWER_TOKENS` / `REVIEWER_TOKEN` | `on_risk` / vazio / vazio | Projeto 2: revisão humana e revisores autorizados (`nome:token`) |
+| `PLATFORM_API_TOKENS` / `POSTGRES_PASSWORD` | vazio / `troque-esta-senha` (Compose) | Projeto 2: clientes do Agent Server; senha do PostgreSQL. Use tokens diferentes dos revisores |
+
+As demais variáveis do projeto 2 (limites de execução, A2A, auditoria, LangSmith) estão comentadas no `.env.example`.
 
 ## Documentação
 

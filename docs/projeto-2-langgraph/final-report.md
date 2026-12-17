@@ -2,7 +2,7 @@
 title: "Crypto Intelligence Agent — LangGraph"
 subtitle: "Relatório técnico consolidado do projeto 2"
 author: "Gabriel Aguiar Aquino"
-date: "16 de dezembro de 2026"
+date: "17 de dezembro de 2026"
 lang: pt-BR
 geometry: margin=2.2cm
 toc: true
@@ -382,7 +382,7 @@ O projeto transformou um agente pronto em um sistema cujo fluxo é explícito, r
 | 20 a 25: Stage 4 | Concluídas, sem anotação humana na fila de avaliação |
 | 26 a 31: Stage 5 | Planejadas, não iniciadas |
 
-Ao fim do Stage 4, a suíte offline tem 667 testes aprovados.
+Ao fim do Stage 4, a suíte offline tem 667 testes aprovados; com os testes das guardas de injeção (commit `945a8b4`), 694 na revisão de 2026-12-17.
 
 ## Limitações
 
@@ -391,7 +391,7 @@ Ao fim do Stage 4, a suíte offline tem 667 testes aprovados.
 - **Modelo de 2B em CPU.** Às vezes ignora ferramentas, faz contas de cabeça e troca de idioma.
 - **Roteamento por padrões de texto.** Perguntas escritas de outra forma podem ir para a rota errada.
 - **Falhas silenciosas.** Resposta vazia e cálculo omitido podem sair como `complete`.
-- **Injeção de prompt.** Num piloto separado com a ferramenta garak, o agente integrado do projeto 1 obedeceu a 3 de 6 injeções diretas e a 1 de 12 vindas de documento. O supervisor multiagente não foi testado nesse piloto.
+- **Injeção de prompt.** Num piloto separado com a ferramenta garak, o agente integrado do projeto 1 obedeceu a 3 de 6 injeções diretas e a 1 de 12 vindas de documento. Depois das guardas acrescentadas no commit `945a8b4`, obedeceu a 0 em ambos, mas os padrões não detectaram nenhuma de 6 paráfrases inéditas (quem resistiu foi o modelo). O supervisor multiagente não foi testado nesse piloto, e o nó `intake` dele não aplica `strip_injection`.
 - **Ambiente local.** Sem teste de carga, backup, alta disponibilidade ou autenticação entre agentes.
 
 ## Trabalhos futuros
@@ -2249,7 +2249,9 @@ validação passou. `langgraph dev` (em memória, "noop license") ficou como alt
 - **`ui/agent_server.py`**: cliente com os mesmos métodos e eventos de `ui/backend.py`, escolhido por
   `BACKEND_KIND=platform`. Conversa = thread, pergunta = run em streaming, revisão humana = `command.resume` com o
   token do revisor. O padrão continua sendo a API FastAPI.
-- **Compose**: serviço `ui-platform` (perfil `platform`, porta 8502, `make platform-ui`), ao lado do `ui`.
+- **Compose**: serviço `ui-platform` (perfil `platform`, porta 8502, `make platform-ui`), ao lado do `ui`. (Nota de
+  2026-12-17: o perfil `platform` foi removido no commit `5beeca8`; um `docker compose up` sem serviço sobe também o
+  Agent Server, o Redis e a `ui-platform`.)
 - **Erro encontrado no teste real**: a thread guarda a configuração do primeiro run, e ela vence a de outro assistant
   usado depois na mesma thread. Uma conversa iniciada no `single-agent` ignorava o `supervisor-always-review` e
   entregava a resposta sem revisão. Correção no cliente: enviar a configuração do assistant em cada run. Outros

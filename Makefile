@@ -200,9 +200,9 @@ benchmark: ## Benchmark de modelos. Ex.: MODELS="gemma4:e2b qwen2.5:7b" REASONIN
 benchmark-compare: ## Compara os resultados de benchmark salvos
 	$(RUN) --no-deps app python -m app.services.benchmark_runner --compare
 
-clean-data: ## APAGA ./data (conversas, memórias, snapshots, coleção Chroma). Exige CONFIRM=yes
+clean-data: ## APAGA ./data (conversas, checkpoints, memórias, snapshots, coleção Chroma; pgvector e auditoria ficam). Exige CONFIRM=yes
 	@if [ "$(CONFIRM)" != "yes" ]; then \
-		echo "Isto apaga conversas (SQLite), checkpoints do grafo (LangGraph), memórias (Mem0/Chroma), snapshots de mercado e a coleção de conhecimento em ./data."; \
+		echo "Isto apaga conversas (SQLite), checkpoints do grafo (LangGraph), memórias (Mem0/Chroma), snapshots de mercado e a coleção Chroma em ./data (a coleção pgvector e data/audit.sqlite3 ficam)."; \
 		echo "Para confirmar: make clean-data CONFIRM=yes"; exit 1; \
 	fi
 	$(COMPOSE) stop app

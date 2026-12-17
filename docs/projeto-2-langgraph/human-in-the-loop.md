@@ -30,6 +30,12 @@ resumo da verificação (alegações suportadas, sem suporte, contraditas, evid�
 `escalation` e motivos (`verification_failed`, falha de delegação, contradição, evidência desatualizada, edição que
 falhou na nova verificação).
 
+**Quem vê o payload.** Ele não é restrito ao revisor: vai no evento `human_review_required` do SSE de quem fez a
+pergunta e é lido sem token em `GET /multi-agent/threads/{id}/review` (no Agent Server, o dono da thread lê o estado).
+A revisão controla o que é **entregue e registrado** como resposta, mas o solicitante já viu a proposta, inclusive
+uma que o revisor depois rejeita. Aberto desde a revisão de 2026-12-17
+([code-review-2026-12-17.md](code-review-2026-12-17.md)).
+
 ## 3. Decisões
 
 `HumanDecision`: `review_id`, `action ∈ {approve, reject, edit}`, `reviewer_id` (preenchido pelo servidor a partir

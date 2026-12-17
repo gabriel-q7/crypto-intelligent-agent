@@ -27,7 +27,7 @@ from app.tools.retrieval_tool import build_retrieval_tool
 
 
 class KnowledgeSearcher:
-    """Abre a coleção Chroma sob demanda (uma vez) e permite recarregar após nova ingestão."""
+    """Abre a coleção de conhecimento (Chroma ou pgvector) sob demanda (uma vez) e permite recarregar após nova ingestão."""
 
     def __init__(self, settings: KnowledgeSettings, embeddings: Embeddings | None = None) -> None:
         self.settings = settings

@@ -28,6 +28,13 @@ Código: [app/graph/multi_agent/](../../app/graph/multi_agent/).
 | `verification.py` | `VerificationState` (privado), avaliação de idade da evidência e lacunas, `build_verification_graph`, `run_verification` |
 | `supervisor.py` | `SupervisorState` (compartilhado), `plan_request`, nós, composição final, `build_supervisor_graph` |
 | `run.py` | `MultiAgentRun`, `multi_agent_config`, `supervisor_input`, `run_multi_agent` |
+| `delegation.py` | Transporte da pesquisa: `LocalResearchRunner` (subgrafo no processo) ou o cliente A2A (Stage 3) |
+| `events.py`, `streaming.py` | Stage 3: `ExecutionEvent` publicados pelos nós e `stream_multi_agent` (base do SSE) |
+| `human_review.py` | Stage 3: nós `human_review` e `reverify_edit` (pausa com `interrupt()` e decisão do revisor) |
+| `service.py` | Stage 3: `MultiAgentService` da API (lease por thread, timeout, revisão, auditoria) |
+| `report.py` | Conversão do resultado para o `CryptoReport` existente |
+| `intake.py` | Stage 4: nós `intake` e `close_refused` (entrada por `messages` no Agent Server) |
+| `wiring.py` | `compile_supervisor`: o mesmo grafo para a API e para o Agent Server |
 
 A organização sugerida no enunciado (`app/agents/langgraph/{supervisor,specialists,contracts}`) foi adaptada ao
 repositório: o código LangGraph do projeto 2 já vive em `app/graph/`, e cada componente cabe em um módulo (sem
@@ -70,7 +77,7 @@ uma afirmação não verificada. `compose`:
 Reaproveita o laço ReAct do projeto 2 (`make_agent_node`, `ToolNode` com o mesmo tratamento de erro e medição de
 latência, `tools_condition`, `collect_evidence`, `make_prefetch_node`) com um prompt de papel acrescentado ao prompt
 do agente integrado (`RESEARCH_PROMPT`). Ferramentas: as 9 do projeto-base — CoinPaprika (6), SQLite via
-Text-to-Query, Chroma via Retrieval Agent com Query Rewriting, cálculo determinístico. Nenhuma ferramenta nova.
+Text-to-Query, Chroma ou pgvector (conforme `VECTOR_BACKEND`) via Retrieval Agent com Query Rewriting, cálculo determinístico. Nenhuma ferramenta nova.
 
 `compile_findings` monta o `ResearchResult` por código a partir das observações reais:
 
@@ -132,7 +139,11 @@ achados, evidência e relatórios.
 - O caminho `single_agent` chama o grafo ReAct do mesmo jeito (por invocação), com o histórico de perguntas e
   respostas da thread do supervisor; Mem0 e recorte são feitos por ele.
 - O SQLite de conversas continua sendo a fonte da verdade das mensagens exibidas; Mem0 entra pelo
-  `MemoryProvider` do projeto 2 (`SessionHistoryAdapter.context`).
+  `MemoryProvider` do projeto 2 (`SessionHistoryAdapter.context`) **só** quando o grafo é montado com
+  `build_supervisor_graph(memory=...)`. O caminho servido (`compile_supervisor`, usado pela API `/multi-agent` e pelo
+  Agent Server) não passa `memory` e roda sem Mem0.
+- No Agent Server (Stage 4) o checkpointer não é o SQLite: é o PostgreSQL do servidor, injetado pelo runtime
+  ([deployment-agent-server.md](deployment-agent-server.md)).
 
 ## Observabilidade (LangSmith)
 
@@ -173,9 +184,9 @@ run = run_multi_agent(graph, "O que é Proof of Stake e qual é o preço atual d
 run.answer, run.route, run.protocol, run.attempts, run.verification
 ```
 
-O supervisor não está ligado à API nem ao Streamlit: endpoints e esquemas de resposta ficam inalterados (testado em
-`test_api_routes_and_agent_reply_schema_are_unchanged`). Expor a arquitetura na aplicação é a Etapa 7 do projeto 2,
-fora do escopo do Stage 2.
+No Stage 2 o supervisor não estava ligado à API nem ao Streamlit: endpoints e esquemas de resposta ficaram inalterados
+(testado em `test_api_routes_and_agent_reply_schema_are_unchanged`). Desde o Stage 3 está, pelas rotas novas descritas
+abaixo.
 
 ## Stage 3: exposição na aplicação, A2A, HITL e governança
 
@@ -204,3 +215,10 @@ Novos campos de `SupervisorState`: `execution_id`, `delegation` (transporte, `ta
 `escalation`, `review`, `pending_edit`, `review_round`. `SUPERVISOR_RECURSION_LIMIT` passou para 28.
 `build_supervisor_graph` ganhou `research_runner`, `human_review`, `governance`, `monitor` e `audit`; os padrões
 (`local`, `off`) reproduzem o grafo do Stage 2.
+
+## Stage 4: o mesmo grafo no Agent Server
+
+`compile_supervisor` (`wiring.py`) monta o grafo servido tanto pela API quanto pelo LangGraph Agent Server. Com
+`platform=True` entram os nós `intake` (lê a pergunta de `messages`, valida e recusa pedidos fora do escopo) e
+`close_refused`, e o checkpointer passa a ser o do runtime (PostgreSQL do servidor). Assistants, autorização e
+implantação: [deployment-agent-server.md](deployment-agent-server.md).

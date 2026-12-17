@@ -1,6 +1,6 @@
 """Eventos estruturados de execução (Stage 3): o que o cliente vê enquanto o supervisor trabalha.
 
-Os nós publicam eventos pelo stream ``custom`` do LangGraph (``emit``); ``stream_multi_agent`` (run.py) numera,
+Os nós publicam eventos pelo stream ``custom`` do LangGraph (``emit``); ``stream_multi_agent`` (streaming.py) numera,
 identifica (``execution_id``/``thread_id``) e entrega cada um como ``ExecutionEvent``, que a API envia por SSE.
 
 Só dados públicos: status do agente, progresso, resultados intermediários resumidos (rota, contagens de achados e

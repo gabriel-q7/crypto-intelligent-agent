@@ -16,7 +16,8 @@
 Decisão aprovada em 2026-11-23. O checkpoint guarda o que o SQLite de conversas não guarda (chamadas de ferramenta
 e observações de turnos anteriores, estado intermediário de um turno interrompido). Ele não é a fonte do histórico
 exibido pela API nem dos resumos e do Mem0. A cópia de Human/AI no checkpoint é estado de execução, não um segundo
-histórico consultável; ao apagar a sessão, as threads são apagadas também (`delete_session_threads`).
+histórico consultável. `delete_session_threads` apaga as threads de uma sessão, mas **nenhuma rota chama essa função**:
+`DELETE /conversations/{id}` apaga o SQLite de conversas e o Mem0 e deixa os checkpoints (ver seção 4, item 6).
 
 ## 2. Implementação
 
@@ -51,8 +52,9 @@ turno tem sua própria correção única e métricas próprias, e o modelo vê o
 
 O LangGraph grava um checkpoint a cada super-step. Se o turno cai no meio (ex.: Ollama fora do ar depois de a
 ferramenta rodar), `pending_nodes` mostra onde parou (`("agent",)`) e `resume_react` continua dali: nós já
-concluídos não rodam de novo, então a ferramenta não é chamada outra vez. Como o serviço da API trata uma
-thread com nós pendentes ao receber nova mensagem é decisão da Etapa 7.
+concluídos não rodam de novo. A garantia é por super-step: se o turno cair **durante** o nó `tools`, todas as chamadas
+de ferramenta daquele passo rodam de novo na retomada. Como o serviço da API trata uma thread ReAct com nós
+pendentes ao receber nova mensagem não foi tratado (Etapa 7 parcial; a API só usa a thread do supervisor).
 
 ## 3. Testes
 
@@ -92,7 +94,10 @@ Os pontos 1, 3 e 4 abaixo foram tratados na Etapa 4 ([langgraph-memory-managemen
    turnos seguintes.
 4. ~~Crescimento do contexto~~ (Etapa 4): recorte por turno dentro de um orçamento de tokens; o checkpoint guarda
    tudo.
-5. **Sessões antigas** (anteriores ao checkpointer) não têm thread; o serviço da Etapa 7 precisa iniciar a thread
-   a partir do histórico do SQLite de conversas.
-6. **Histórico de checkpoints** não é podado: cada super-step fica gravado. Aceitável no volume atual; só a
-   exclusão da sessão remove.
+5. **Sessões antigas** (anteriores ao checkpointer) não têm thread; iniciar a thread a partir do histórico do SQLite
+   de conversas ficou para a Etapa 7, que é parcial: não foi feito para as threads ReAct e Reflexion.
+6. **Histórico de checkpoints** não é podado: cada super-step grava uma cópia do estado, inclusive da lista de
+   `messages`, que só cresce (o recorte da Etapa 4 filtra o que vai ao modelo, não o estado). O arquivo cresce
+   mais que linearmente com o tamanho da sessão. Nada remove os checkpoints hoje: `delete_session_threads` existe e
+   é testado, mas não está ligado à exclusão da conversa. Pendência registrada na revisão de 2026-12-17
+   ([code-review-2026-12-17.md](code-review-2026-12-17.md)).

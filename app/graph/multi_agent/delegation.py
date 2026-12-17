@@ -5,8 +5,9 @@
 - ``A2AResearchRunner`` (``app/a2a/client.py``): envia a ``ResearchTask`` ao Research Agent hospedado em outro
   processo pelo protocolo A2A e recebe o ``ResearchResult`` como artefato.
 
-Os dois recebem um ``DelegationContext`` (thread, execução, callback de status) e falham com
-``ResearchDelegationError`` tipado. O supervisor nunca trata falha de delegação como sucesso: vira lacuna declarada,
+Os dois recebem um ``DelegationContext`` (thread, execução, callback de status). O A2A converte toda falha em
+``ResearchDelegationError`` tipado; o ``LocalResearchRunner`` **não** converte: exceção do subgrafo (erro do Ollama,
+``GraphRecursionError``) sobe e derruba o turno (pendência da revisão de 2026-12-17). O supervisor nunca trata falha de delegação como sucesso: vira lacuna declarada,
 status ``failed`` e escalonamento para revisão humana.
 """
 

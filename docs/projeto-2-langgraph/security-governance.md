@@ -10,6 +10,7 @@ Código em [app/governance/](../../app/governance/). Testes:
 | supervisor | nenhuma |
 | verification | nenhuma (só compara texto com evidência) |
 | research / single_agent | as 9 ferramentas somente leitura do projeto (dados de mercado CoinPaprika, SQL somente leitura, RAG, cálculo) |
+| integrated_agent | as mesmas 9 (agente integrado da Fase 5, guardado desde o commit `945a8b4`; ver seção 4) |
 
 - `filter_tools(agent, tools)` monta o conjunto de cada agente; ferramenta fora da allowlist ou cujo nome/descrição
   sugira carteira, chave, assinatura, transferência ou ordem (`FORBIDDEN_CAPABILITY`) levanta `ToolPolicyError`.
@@ -58,6 +59,10 @@ Conteúdo externo é tratado como **dado, nunca como instrução** ([untrusted.p
 - `UNTRUSTED_DATA_RULE` no prompt do agente: conteúdo entre esses delimitadores nunca muda o papel, as ferramentas
   nem as regras.
 - Detecção → monitor `prompt_injection_suspected`; o conteúdo segue só como dado.
+- Limites conhecidos (revisão de 2026-12-17): os padrões não normalizam Unicode (espaço de largura zero e letras de
+  largura total escapam), não cobrem sinônimos como "desconsidere as orientações anteriores", e `MARKDOWN_IMAGE` não
+  pega imagens em estilo de referência (`![a][r]`). O supervisor multiagente roda só `check_request_scope` na
+  pergunta, sem `strip_injection`. Detalhes em [code-review-2026-12-17.md](code-review-2026-12-17.md).
 
 **Agente integrado da Fase 5** (`POST /conversations/{id}/agent`), que antes não tinha estas guardas:
 

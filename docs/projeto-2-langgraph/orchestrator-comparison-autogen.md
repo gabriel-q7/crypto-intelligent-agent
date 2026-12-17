@@ -43,7 +43,7 @@ recursos) desde outubro de 2025, e o Agent Framework 1.0 saiu em abril de 2026. 
 | **Colaboração dinâmica** | Menos dinâmica por desenho: a ordem é a do grafo; a dinâmica fica dentro de cada especialista (laço ReAct) | Ponto forte: agentes negociam, o seletor adapta a ordem, novos participantes entram sem redesenhar um grafo |
 | **Observabilidade** | Callbacks LangChain → LangSmith já configurado: cada nó, subgrafo (`research_agent`, `verification_agent`, `single_agent`), chamada de modelo e ferramenta vira um span com metadados (`architecture`, `agent`, `attempt`) | Logs de eventos e OpenTelemetry; integração com LangSmith não é nativa |
 | **Integração com o projeto** | Zero dependência nova; reaproveita `ToolNode`, `collect_evidence`, `make_agent_node`, `VerificationService`, `make_history_node`, checkpointer e fakes de teste | Dependência nova; ferramentas, verificador, memória e testes teriam de ser adaptados ao modelo de agentes do AutoGen; dois orquestradores no mesmo código |
-| **Testabilidade offline** | Nós são funções do estado; grafos rodam com chat roteirizado (`ScriptedToolChat`) — 31 testes do Stage 2 sem modelo | Possível com clientes de modelo falsos, mas o roteamento do `SelectorGroupChat` depende do próprio modelo |
+| **Testabilidade offline** | Nós são funções do estado; grafos rodam com chat roteirizado (`ScriptedToolChat`) — 33 testes do Stage 2 sem modelo | Possível com clientes de modelo falsos, mas o roteamento do `SelectorGroupChat` depende do próprio modelo |
 | **Manutenção** | Ativo (langgraph 1.2.20 fixado no projeto) | Modo de manutenção; sucessor é outro framework |
 
 ## Group Chat e SelectorGroupChat aplicados a este caso

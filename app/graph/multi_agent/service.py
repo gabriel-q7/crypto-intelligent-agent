@@ -5,7 +5,8 @@ escopo, fallbacks seguros e auditoria.
   fora do escopo sem chamar o modelo e devolve o gerador de ``ExecutionEvent``.
 - ``submit_review``: autentica o revisor, toma a posse da thread, confere que a decisão é para a revisão pendente
   atual e retoma o grafo com ``Command(resume=HumanDecision)``.
-- Falhas: timeout de relógio, erro de checkpoint ou de execução viram evento ``error`` + ``final`` com relatório
+- Falhas: timeout de relógio (checado só entre eventos do stream; uma chamada de modelo em andamento não é
+  interrompida), erro de checkpoint ou de execução viram evento ``error`` + ``final`` com relatório
   ``failed`` e resposta segura (nenhuma resposta não verificada é entregue), registro no monitor e na auditoria.
 - A pergunta e a resposta entregue (ou o fallback) são gravadas na conversa (``ConversationStore``), com o
   ``execution_id`` nos metadados.

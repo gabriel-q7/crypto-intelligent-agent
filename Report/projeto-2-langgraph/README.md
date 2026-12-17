@@ -8,9 +8,9 @@ em `docs/evidence/langgraph/`.
 
 | | Projeto 1 (base) | Projeto 2 (este) |
 |---|---|---|
-| Escopo | Fases 1 a 5: chain, agente com ferramentas, memória, RAG, agente integrado (`create_agent`), verificação, avaliação | `StateGraph` explícito, `ToolNode` + `tools_condition`, checkpointer SQLite com `thread_id`, gestão de histórico, Reflexion × ReAct |
+| Escopo | Fases 1 a 5: chain, agente com ferramentas, memória, RAG, agente integrado (`create_agent`), verificação, avaliação | Fundação (Etapas 0–8): `StateGraph` explícito, `ToolNode` + `tools_condition`, checkpointer SQLite com `thread_id`, gestão de histórico, Reflexion; Stages 2–4: supervisor multiagente, A2A/HITL/governança, Agent Server/pgvector/LangSmith |
 | Código | `app/` até o commit `0f9e5a6` (mantido como baseline) | Novos módulos sobre o mesmo `app/`, reaproveitando ferramentas, verificação e memória |
-| Branch | `main` | `feature/langgraph-stategraph-agent` |
+| Branch | `main` | `feature/langgraph-stategraph-agent` (Etapas 0–5); `feature/langgraph-multi-agent-supervisor` (Etapas 8–25) |
 | Diário | `Report/projeto-1-langchain/fase-NN-*.md` | `Report/projeto-2-langgraph/etapa-NN-*.md` |
 | Relatório final | `docs/final-report.md` | `docs/projeto-2-langgraph/final-report.md` (capítulos em `Report/projeto-2-langgraph/relatorio-final/`) |
 
@@ -26,7 +26,7 @@ em `docs/evidence/langgraph/`.
 | 5 — Reflexion | [etapa-05-reflexion.md](etapa-05-reflexion.md) | Concluída em 2026-11-28 |
 | 6 — Avaliação ReAct × Reflexion | — | Não realizada |
 | 7 — Integração na aplicação | — | Parcial: o supervisor (com o ReAct) está na API, na interface e no Agent Server (Stages 3 e 4); o Reflexion não é selecionável |
-| 8 — Documentação e relatório final | [etapa-08-relatorio-final.md](etapa-08-relatorio-final.md) | Concluída em 2026-12-16, depois do Stage 4 |
+| 8 — Documentação e relatório final | [etapa-08-relatorio-final.md](etapa-08-relatorio-final.md) | Concluída em 2026-12-16 a 17 (UTC), depois do Stage 4 |
 | **Stage 2 — composição multiagente** (branch `feature/langgraph-multi-agent-supervisor`) | | |
 | 9 — Avaliação do ponto de partida e branch | [etapa-09-stage2-avaliacao-e-branch.md](etapa-09-stage2-avaliacao-e-branch.md) | Concluída em 2026-11-28 |
 | 10 — Agentes especialistas: pesquisa e verificação | [etapa-10-agentes-especialistas.md](etapa-10-agentes-especialistas.md) | Concluída em 2026-11-28 |
@@ -47,6 +47,7 @@ em `docs/evidence/langgraph/`.
 | 23 — Avaliação em três granularidades | [etapa-23-avaliacao-multiagente.md](etapa-23-avaliacao-multiagente.md) | Concluída em 2026-12-06 |
 | 24 — Monitoramento e erro real | [etapa-24-monitoramento-erro-real.md](etapa-24-monitoramento-erro-real.md) | Concluída em 2026-12-16 |
 | 25 — Documentação e relatório final do Stage 4 | [etapa-25-documentacao-relatorio.md](etapa-25-documentacao-relatorio.md) | Concluída em 2026-12-16 |
+| Pós-Stage 4 — piloto garak, guardas de injeção do agente integrado e revisão do código | [revisao-2026-12-17.md](revisao-2026-12-17.md) | Registrado em 2026-12-17; defeitos abertos listados |
 | **Stage 5 — redesenho orientado a padrões** (Etapas 26 a 31) | — | Planejado, não iniciado |
 
 ## Convenções

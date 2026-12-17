@@ -8,8 +8,8 @@
 | **Ambiente** | Docker Compose, CPU sem GPU; Ollama `gemma4:e2b` (`OLLAMA_NUM_CTX=8192`); langgraph 1.2.20, langgraph-prebuilt 1.1.1, langgraph-checkpoint-sqlite 3.1.3, langchain-core 1.7.6 |
 | **Diário** | [Report/projeto-2-langgraph/](../../Report/projeto-2-langgraph/) (Etapas 9 a 13) |
 
-Este relatório é separado do relatório final do projeto 2 (Etapa 8, `final-report.md`, ainda pendente) e não o
-substitui.
+Este relatório é separado do relatório final do projeto 2 (Etapa 8, `final-report.md`, pendente quando este foi
+escrito; concluída em 2026-12-16) e não o substitui.
 
 ## 1. Resumo
 
@@ -159,7 +159,8 @@ Sem LangSmith, o registro `protocol` dá a mesma sequência e a execução não 
 6. **Composição cautelosa perde formatação** (tópicos viram frases corridas).
 7. **Avaliador `groundedness` não conta `get_price_history`.**
 8. **Supervisor fora da API e do Streamlit:** a seleção da arquitetura na aplicação é a Etapa 7 do projeto 2, fora do
-   escopo do Stage 2; endpoints e esquemas ficaram inalterados.
+   escopo do Stage 2; endpoints e esquemas ficaram inalterados. (Nota de 2026-12-17: resolvido no Stage 3, rotas
+   `/multi-agent/...`, e no Stage 4, Agent Server.)
 
 ## 10. Conclusão
 

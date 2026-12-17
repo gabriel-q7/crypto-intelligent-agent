@@ -44,4 +44,16 @@ ao disco; tokens de revisor são estáticos e compartilhados por ambiente (sem e
 | Vários workers/réplicas quebram a regra de 409 | Documentado: registro de concorrência em memória, um worker |
 | Reinício do research-agent perde tarefas | `InMemoryTaskStore`; supervisor recebe falha tipada e escala |
 | Dados de mercado desatualizados | Janela de validade da verificação; evidência antiga vira incerteza |
-| Modelo local pequeno (gemma4:e2b) com baixa qualidade | Verificação + revisão humana obrigatória por padrão |
+| Modelo local pequeno (gemma4:e2b) com baixa qualidade | Verificação + revisão humana quando há risco (`HITL_MODE=on_risk`, padrão); `always` exige revisor em toda resposta |
+
+## 5. Riscos encontrados depois do Stage 3
+
+Este documento foi escrito no Stage 3. Depois dele:
+
+- **Agent Server (Stage 4):** três caminhos pelos quais um cliente pulava a revisão humana foram corrigidos em
+  2026-12-16 ([deployment-agent-server.md](deployment-agent-server.md), seção 4).
+- **Piloto garak:** o agente integrado obedecia a injeções diretas; guardas acrescentadas no commit `945a8b4`
+  ([security-governance.md](security-governance.md), seção 4).
+- **Revisão do código de 2026-12-17** ([code-review-2026-12-17.md](code-review-2026-12-17.md)): a resposta proposta
+  chega ao solicitante antes da decisão do revisor; o serviço A2A e o PostgreSQL não têm autenticação de rede
+  adequada; o `.env.example` dava o mesmo token a cliente e revisor. Todos abertos.

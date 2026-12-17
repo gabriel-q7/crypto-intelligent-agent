@@ -3,8 +3,9 @@
 Documento de referência do **projeto 2** — Crypto Intelligence Agent (LangGraph), que usa como base o código
 das Fases 1 a 5 (commit `0f9e5a6`). Diário do projeto em [Report/projeto-2-langgraph/](../../Report/projeto-2-langgraph/README.md).
 
-Estado atual: **Etapa 2** — grafo ReAct com as 9 ferramentas, pré-consulta, coleta de evidência, verificação e
-correção única como nós.
+Estado atual: **Etapas 0 a 5** — grafo ReAct com as 9 ferramentas, pré-consulta, coleta de evidência, verificação e
+correção única como nós; persistência, gestão do histórico e Reflexion (seções 6 a 8). O grafo ReAct é usado pelo
+supervisor multiagente como agente único; o Reflexion não é selecionável pela API.
 
 ## 1. Classificação da arquitetura anterior: LLM Call, Chain ou Router
 
@@ -157,7 +158,7 @@ erro nem formato de observação (`ok`/`error`/`source`):
 |---|---|
 | API (CoinPaprika ao vivo) | `search_crypto_asset`, `get_market_data`, `get_market_details`, `get_asset_profile`, `get_price_history`, `get_global_market` |
 | SQL (snapshots SQLite, Text-to-Query) | `query_market_database` |
-| RAG (Chroma + Retrieval Agent com Query Rewriting) | `search_knowledge_base` |
+| RAG (Chroma ou pgvector, conforme `VECTOR_BACKEND`, + Retrieval Agent com Query Rewriting) | `search_knowledge_base` |
 | Determinística | `calculate_percent_change` |
 
 Evidência real (2026-11-24, `gemma4:e2b`, CPU):

@@ -6,6 +6,10 @@
     review ─┬─(needs_revision e revisões restantes)→ request_revision → research
             └─(aceita ou limite)→ compose → finalize → END
 
+    Stage 3, com ``human_review`` ligado: compose | single_agent → human_review ⇄ reverify_edit → finalize.
+    Stage 4 (``intake=True``, Agent Server): START → intake ─┬→ plan
+                                                             └─(recusado)→ close_refused → END
+
 - ``plan``: decide por regra se a pergunta precisa de delegação (várias fontes, comparação entre redes ou ativos,
   pedido de análise). Perguntas simples vão ao grafo ReAct de agente único do projeto 2, sem mudança.
 - ``research`` / ``verification``: chamam os subgrafos especialistas com contratos (``contracts.py``). Os

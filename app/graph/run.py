@@ -116,8 +116,8 @@ def run_react(
 
 
 def resume_react(graph: CompiledStateGraph, config: RunnableConfig) -> GraphRun:
-    """Retoma o turno interrompido da thread a partir do último checkpoint (nós já concluídos não rodam de novo:
-    uma ferramenta já executada não é chamada outra vez)."""
+    """Retoma o turno interrompido da thread a partir do último checkpoint (nós já concluídos não rodam de novo).
+    A garantia é por super-step: se o turno caiu durante o nó ``tools``, todas as chamadas daquele passo rodam de novo."""
     started = time.perf_counter()
     return graph_run(graph.invoke(None, config=config), started)
 

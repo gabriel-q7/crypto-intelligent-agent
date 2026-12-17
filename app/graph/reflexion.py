@@ -23,7 +23,8 @@ instruções fixas da política do projeto-base. Aqui toda resposta inicial pass
 A revisão (``revise_answer``) é o mesmo nó do agente, com as ferramentas vinculadas, e recebe a reflexão como
 mensagem interna: pode buscar um dado que falta, mas a evidência só vem de ferramentas. ``evaluate_final_answer``
 escolhe, entre as respostas verificadas, a não vazia de melhor status (empate → a mais recente): uma revisão pior que
-a resposta inicial não é entregue. Ciclos limitados por ``max_reflections`` (padrão 1, ``GraphSettings``).
+a resposta inicial não é entregue. Ciclos limitados por ``max_reflections`` (padrão 1, valor de ``GraphSettings()`` lido na importação: a variável
+``GRAPH_REFLEXION_MAX_REFLECTIONS`` só vale se quem monta o grafo passar o valor).
 """
 
 import logging

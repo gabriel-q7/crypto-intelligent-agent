@@ -8,21 +8,23 @@ diário nem o relatório dele.
 |---|---|---|
 | **Pasta do diário** | [projeto-1-langchain/](projeto-1-langchain/) | [projeto-2-langgraph/](projeto-2-langgraph/) |
 | **Unidade** | Fase (`fase-NN-*.md`, Fases 1 a 5) | Etapa (`etapa-NN-*.md`, Etapas 0 a 25) |
-| **Objetivo** | Agente de análise de criptoativos: chain estruturada → agente com ferramentas → memória → SQL/RAG → agente integrado com verificação e avaliação | Evoluir o agente para `StateGraph` explícito com checkpointer, gestão de histórico e uma segunda arquitetura de raciocínio (Reflexion), comparada ao ReAct; Stage 2 (Etapas 9 a 13): supervisor hierárquico com agentes de pesquisa e verificação; Stage 3 (Etapas 14 a 19): A2A, streaming SSE, revisão humana, concorrência e governança; Stage 4 (Etapas 20 a 25): Agent Server, PostgreSQL com pgvector, rastreamento, avaliação e monitoramento |
+| **Objetivo** | Agente de análise de criptoativos: chain estruturada → agente com ferramentas → memória → SQL/RAG → agente integrado com verificação e avaliação | Evoluir o agente para `StateGraph` explícito com checkpointer, gestão de histórico e uma segunda arquitetura de raciocínio (Reflexion; a comparação com o ReAct, Etapa 6, não foi realizada); Stage 2 (Etapas 9 a 13): supervisor hierárquico com agentes de pesquisa e verificação; Stage 3 (Etapas 14 a 19): A2A, streaming SSE, revisão humana, concorrência e governança; Stage 4 (Etapas 20 a 25): Agent Server, PostgreSQL com pgvector, rastreamento, avaliação e monitoramento |
 | **Orquestração** | `create_agent` (grafo pronto do LangChain 1.x) + `IntegratedAgentService` | `StateGraph` com nós e arestas declarados (`app/graph/`) |
 | **Estado da conversa** | SQLite de conversas + Mem0 | O mesmo, mais checkpoints do grafo por thread (`data/langgraph_checkpoints.sqlite3`) |
 | **Branch** | `main` | `feature/langgraph-stategraph-agent` (base: commit `0f9e5a6`); Stages 2 a 4: `feature/langgraph-multi-agent-supervisor` (base: `667742c`) |
 | **Docs de referência** | [../docs/](../docs/) (arquivos na raiz de `docs/`) | [../docs/projeto-2-langgraph/](../docs/projeto-2-langgraph/) |
 | **Evidências** | `docs/evidence/{phase-4,phase-5,final,langsmith}/`, `benchmarks/results/` | `docs/evidence/langgraph/` |
 | **Relatório final** | `docs/final-report.md` + PDF (`make report`, capítulos em `projeto-1-langchain/relatorio-final/`) | `docs/projeto-2-langgraph/final-report.md` + PDF (`make report-p2`, capítulos em `projeto-2-langgraph/relatorio-final/`) |
-| **Status** | Encerrado em 2026-11-13; relatório fechado | Encerrado até o Stage 4 em 2026-12-16; Etapa 6 não realizada, Stage 5 planejado |
+| **Status** | Encerrado em 2026-11-13; relatório fechado | Encerrado até o Stage 4 em 2026-12-16; Etapa 6 não realizada, Etapa 7 parcial, Stage 5 planejado |
 
 ## O que o projeto 2 reaproveita do projeto 1
 
 Sem cópia: os módulos do projeto 1 são importados. Ferramentas (`app/integrated/tools.py`), prompt do agente,
 verificação (`app/verification/`), memória Mem0 e resumo (`app/integrated/history.py`), configuração e a API. As
-poucas mudanças no código do projeto 1 são extrações de funções sem mudança de comportamento (registradas nos
-diários das Etapas 2, 4 e 5, com a suíte do projeto 1 passando inalterada).
+mudanças no código do projeto 1 são extrações de funções sem mudança de comportamento (diários das Etapas 2, 4 e 5),
+correções registradas nos diários das Etapas 23 e 24 (`OUT_OF_SCOPE`, evidência de SQL, `app/verification/`) e as
+guardas de injeção do agente integrado (commit `945a8b4`, ver
+[projeto-2-langgraph/revisao-2026-12-17.md](projeto-2-langgraph/revisao-2026-12-17.md)).
 
 ## Pasta `Report/` × `docs/`
 

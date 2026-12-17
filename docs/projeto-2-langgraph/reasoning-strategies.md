@@ -1,7 +1,8 @@
 # Estratégias de raciocínio: ReAct e Reflexion
 
 **Projeto 2** — Crypto Intelligence Agent (LangGraph) (Etapa 5). Arquitetura geral em
-[langgraph-architecture.md](langgraph-architecture.md). A comparação controlada entre as duas é a Etapa 6.
+[langgraph-architecture.md](langgraph-architecture.md). A comparação controlada entre as duas (Etapa 6) **não foi realizada**; o grafo Reflexion está implementado e testado,
+mas não é selecionável pela API.
 
 ## 1. As duas arquiteturas
 

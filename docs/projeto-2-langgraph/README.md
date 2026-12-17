@@ -30,6 +30,8 @@ Referência do sistema do **projeto 2** como ele é agora. A narrativa do que ac
 | [multi-agent-evaluation-stage4.md](multi-agent-evaluation-stage4.md) | Stage 4: dataset, avaliadores em três granularidades, resultados | 23 |
 | [production-incident.md](production-incident.md) | Stage 4: erro real encontrado nos traces, causa e correção | 24 |
 | [production-evaluation-final-report.md](production-evaluation-final-report.md) | Stage 4: relatório final | 25 |
+| [../../redteam/garak/README.md](../../redteam/garak/README.md) | Piloto de red team (prompt injection) e guardas do agente integrado | pós-Stage 4 |
+| [code-review-2026-12-17.md](code-review-2026-12-17.md) | Revisão do código do projeto 2: defeitos abertos, por gravidade | pós-Stage 4 |
 
 - Código: [app/graph/](../../app/graph/).
 - Evidências das execuções reais: [docs/evidence/langgraph/](../evidence/langgraph/).

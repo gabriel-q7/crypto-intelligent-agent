@@ -52,10 +52,19 @@ O mesmo grafo com configurações diferentes, no catálogo [assistants.py](../..
 O dono da thread consegue ler o estado dela, inclusive a resposta proposta durante a revisão. A revisão controla a
 entrega, não esconde o rascunho de quem consulta a API.
 
+Os tokens de cliente e de revisor precisam ser **diferentes**: `resolve_user` confere `REVIEWER_TOKENS` primeiro, então
+um token presente nas duas listas vira revisor. Até a revisão de 2026-12-17 o `.env.example` usava o mesmo valor
+nas duas, e quem o copiava dava permissão de revisor a todo cliente. O servidor não recusa essa configuração.
+
+Um cliente ainda pode alterar `metadata.owner` de uma thread própria e o assistant padrão (`{}`) segue `HITL_MODE`
+(com `off`, sem revisão). Ver [code-review-2026-12-17.md](code-review-2026-12-17.md).
+
 ## 5. Concorrência
 
-Os runs usam `multitask_strategy="reject"`: um segundo run numa thread ocupada recebe 409, a mesma regra da API do
-Stage 3 ([concurrency-policy.md](concurrency-policy.md)).
+Os clientes deste repositório (interface, `platform_smoke.py`, `production_traffic.py`) usam
+`multitask_strategy="reject"`: um segundo run numa thread ocupada recebe 409, a mesma regra da API do Stage 3
+([concurrency-policy.md](concurrency-policy.md)). A estratégia é escolha do cliente: `enforce_client_run`
+(`app/platform/auth.py`) não a impõe, então outro cliente pode pedir outra.
 
 ## 6. Como subir
 
@@ -77,3 +86,7 @@ em memória, sem PostgreSQL nem Redis, para desenvolvimento.
 - Tudo roda numa máquina, com um modelo local em CPU. Não houve teste de carga nem com várias réplicas.
 - Não há backup nem pooler de conexões para o PostgreSQL.
 - Os tokens são estáticos, sem expiração.
+- O PostgreSQL é publicado no host (`POSTGRES_HOST_PORT`, padrão 5433, em todas as interfaces) com o superusuário
+  `postgres` e senha padrão `troque-esta-senha`; quem alcança a porta lê e altera threads e checkpoints sem passar
+  pela autorização do servidor. O Research Agent (A2A, porta 8001) também é publicado e não exige autenticação.
+- O contêiner do Agent Server roda como root e todos os serviços recebem o `.env` inteiro (`env_file`).

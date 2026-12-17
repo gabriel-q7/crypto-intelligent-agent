@@ -12,7 +12,8 @@ Divisão de responsabilidades (decisão aprovada em 2026-11-23, ver docs/projeto
 
 O checkpoint não substitui o histórico da conversa: a API continua lendo e gravando mensagens no SQLite de
 conversas. Ele guarda o que o SQLite de conversas não guarda (chamadas de ferramenta e observações dos turnos
-anteriores, estado intermediário de um turno interrompido) e é apagado junto com a sessão.
+anteriores, estado intermediário de um turno interrompido). ``delete_session_threads`` apaga as threads de uma
+sessão, mas nenhuma rota a chama hoje: ``DELETE /conversations/{id}`` deixa os checkpoints (revisão de 2026-12-17).
 """
 
 import sqlite3
@@ -60,6 +61,6 @@ def pending_nodes(graph: CompiledStateGraph, thread_id: str) -> tuple[str, ...]:
 
 
 def delete_session_threads(saver: SqliteSaver, session_id: str, architectures: tuple[str, ...] = ()) -> None:
-    """Apaga os checkpoints da sessão (todas as arquiteturas informadas). Chamado quando a conversa é apagada."""
+    """Apaga os checkpoints da sessão (todas as arquiteturas informadas). Ainda não ligado à exclusão da conversa."""
     for architecture in (DEFAULT_ARCHITECTURE, *architectures):
         saver.delete_thread(thread_id_for(session_id, architecture))
