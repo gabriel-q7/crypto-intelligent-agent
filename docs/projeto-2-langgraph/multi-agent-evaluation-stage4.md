@@ -87,6 +87,10 @@ verificação.
 | `no-verification` v1 (delegação sem verificação nem revisão humana) | 0,839 | 0,882 | 0,591 |
 | `no-verification` v2 | 0,892 | 0,891 | 0,767 |
 
+Em 2026-12-17 (UTC) o `on-risk` foi repetido depois da correção da Etapa 24
+([v3](../evidence/langgraph/etapa-23-eval-stage4-on-risk-v3.json)): 0,901 / 0,968 / 0,956, sem regressão e com diferença
+dentro da variação entre execuções. A análise abaixo é da v2.
+
 Por avaliador (v2):
 
 | Avaliador | on-risk | no-verification |

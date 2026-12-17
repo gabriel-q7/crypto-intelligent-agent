@@ -4,18 +4,18 @@ Aplicação HTTP (FastAPI) com LangChain e Ollama para análise de criptoativos,
 
 ## Dois projetos sobre o mesmo código
 
-| | Projeto 1 — LangChain (Fases 1 a 5) | Projeto 2 — LangGraph (Etapas 0 a 13) |
+| | Projeto 1 — LangChain (Fases 1 a 5) | Projeto 2 — LangGraph (Etapas 0 a 25) |
 |---|---|---|
-| O que é | O agente descrito abaixo: chain, ferramentas, memória, SQL/RAG, agente integrado verificado | Evolução do agente para `StateGraph` explícito, checkpointer, gestão de histórico e Reflexion × ReAct; Stage 2: supervisor hierárquico com agentes de pesquisa e verificação; Stage 3: A2A, SSE, revisão humana, governança |
-| Código | `app/` (exceto `app/graph/`) | `app/graph/`, importando ferramentas, verificação e memória do projeto 1 |
+| O que é | O agente descrito abaixo: chain, ferramentas, memória, SQL/RAG, agente integrado verificado | Evolução do agente para `StateGraph` explícito, checkpointer, gestão de histórico e Reflexion × ReAct; Stage 2: supervisor hierárquico com agentes de pesquisa e verificação; Stage 3: A2A, SSE, revisão humana, governança; Stage 4: Agent Server, pgvector, LangSmith, monitoramento |
+| Código | `app/` (exceto `app/graph/`) | `app/graph/`, `app/a2a/`, `app/governance/`, `app/platform/`, importando ferramentas, verificação e memória do projeto 1 |
 | Diário | [Report/projeto-1-langchain/](Report/projeto-1-langchain/) | [Report/projeto-2-langgraph/](Report/projeto-2-langgraph/) |
 | Documentação | [docs/](docs/) | [docs/projeto-2-langgraph/](docs/projeto-2-langgraph/) |
-| Relatório final | `docs/final-report.md` + PDF (`make report`) | `docs/projeto-2-langgraph/final-report.md` + PDF (Etapa 8) |
-| Status | Encerrado | Em andamento; Stages 2 e 3 na branch `feature/langgraph-multi-agent-supervisor` |
+| Relatório final | `docs/final-report.md` + PDF (`make report`) | `docs/projeto-2-langgraph/final-report.md` + PDF (`make report-p2`) |
+| Status | Encerrado | Encerrado até o Stage 4, na branch `feature/langgraph-multi-agent-supervisor`; Stage 5 planejado |
 
 Índice dos diários: [Report/README.md](Report/README.md). O restante deste README descreve o projeto 1 (a aplicação
-em uso); a seleção do grafo ReAct/Reflexion do projeto 2 pela API entra na Etapa 7. O supervisor multiagente já está
-exposto pelas rotas `/multi-agent/...` (Stage 3, abaixo).
+em uso). O supervisor multiagente do projeto 2 está nas rotas `/multi-agent/...` (Stage 3) e no Agent Server (Stage 4);
+o grafo Reflexion está implementado e testado, mas não é selecionável pela API.
 
 ### Projeto 2, Stage 2: composição multiagente
 
@@ -75,6 +75,26 @@ Documentação: [a2a-interoperability.md](docs/projeto-2-langgraph/a2a-interoper
 [risk-assessment.md](docs/projeto-2-langgraph/risk-assessment.md); relatório
 [interoperability-governance-final-report.md](docs/projeto-2-langgraph/interoperability-governance-final-report.md).
 
+### Projeto 2, Stage 4: produção, testes e monitoramento
+
+- **LangGraph Agent Server** (`:8123`): o mesmo supervisor como assistants, threads e runs, com autenticação por token e
+  revisão humana que o cliente não consegue desligar.
+- **PostgreSQL + pgvector** para a base de conhecimento e o estado do servidor.
+- **LangSmith**: um trace por execução, inclusive através do A2A; avaliação em três granularidades; monitor de produção.
+
+```bash
+make platform-up && make platform-setup    # servidor, Postgres, Redis e assistants (tokens no .env)
+make platform-smoke                        # threads, stream, interrupt/resume, 409 e autorização
+make eval-ma PREFIX=minha-avaliacao        # avaliação multiagente no LangSmith
+make monitor ARGS="--environment production --hours 24 --name resumo"
+```
+
+Documentação: [deployment-agent-server.md](docs/projeto-2-langgraph/deployment-agent-server.md),
+[langsmith-observability.md](docs/projeto-2-langgraph/langsmith-observability.md),
+[multi-agent-evaluation-stage4.md](docs/projeto-2-langgraph/multi-agent-evaluation-stage4.md),
+[production-incident.md](docs/projeto-2-langgraph/production-incident.md); relatório
+[production-evaluation-final-report.md](docs/projeto-2-langgraph/production-evaluation-final-report.md).
+
 ## Projeto 1: o que a aplicação faz
 
 - **Fase 1 — análise estruturada:** interpreta a pergunta e devolve um plano de análise + resposta mínima em JSON validado, sem dados externos.
@@ -108,6 +128,7 @@ app/
   graph/             projeto 2: StateGraph ReAct e Reflexion, checkpointer, gestão do histórico
     multi_agent/     projeto 2, Stage 2: supervisor, agentes de pesquisa e verificação, contratos; Stage 3: HITL, eventos, serviço
   a2a/               projeto 2, Stage 3: Agent Card, servidor e cliente A2A do Research Agent
+  platform/          projeto 2, Stage 4: grafo, assistants e autorização do Agent Server
   governance/        projeto 2, Stage 3: políticas, injeção, monitor, auditoria, concorrência, autorização
 ui/                  Fase 5: interface Streamlit (só consome a API)
 evaluation/          dataset de avaliação versionado (phase5_dataset.json)
@@ -122,7 +143,7 @@ docs/                projeto 1: arquitetura, decisões, prompts, confiabilidade,
   projeto-2-langgraph/   projeto 2: grafo, persistência, histórico, ReAct × Reflexion, multiagente
 Report/
   projeto-1-langchain/   diário por fase (Fases 1 a 5) e capítulos do relatório final
-  projeto-2-langgraph/   diário por etapa (Etapas 0 a 13)
+  projeto-2-langgraph/   diário por etapa (Etapas 0 a 25) e capítulos do relatório final
 ```
 
 ## Executar

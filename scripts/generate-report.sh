@@ -168,9 +168,9 @@ validate_links() {
 transform_source() {
     local source_dir_rel="$1"
     # Strikeout (~~...~~) needs soul.sty, missing from minimal TeX installs; the struck items in
-    # the diaries already say "feito"/"resolvido", so the markers are dropped. Two symbols have no
+    # the diaries already say "feito"/"resolvido", so the markers are dropped. Three symbols have no
     # glyph in the DejaVu fonts and are replaced by text.
-    sed -E -e 's/^(#{1,6}) [0-9]+(\.[0-9]+)*\.? +/\1 /' -e 's/~~//g' -e 's/∥/||/g' -e 's/✅/(ok)/g' |
+    sed -E -e 's/^(#{1,6}) [0-9]+(\.[0-9]+)*\.? +/\1 /' -e 's/~~//g' -e 's/∥/||/g' -e 's/✅/(ok)/g' -e 's/✗/(falhou)/g' |
         awk -v base="$source_dir_rel" -v url="$REPO_URL" '
             function resolve(path,    parts, n, i, out, k) {
                 n = split(base "/" path, parts, "/")

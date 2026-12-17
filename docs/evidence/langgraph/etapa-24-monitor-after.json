@@ -1,0 +1,672 @@
+{
+ "project": "crypto-intelligence-agent",
+ "environment": "production",
+ "since": "2026-12-17T00:03:00+00:00",
+ "generated_at": "2026-12-17T00:32:34.273306+00:00",
+ "summary": {
+  "turns": 22,
+  "answered": 22,
+  "status": {
+   "complete": 15,
+   "partial": 5,
+   "failed": 2
+  },
+  "route": {
+   "direct": 19,
+   "delegate": 3
+  },
+  "verification": {
+   "verified": 17,
+   "unsupported": 2,
+   "partially_verified": 1,
+   "contradicted": 2
+  },
+  "review_rate": 0.364,
+  "human_review": {
+   "approve": 8
+  },
+  "turn_latency_s": {
+   "p50": 24.51,
+   "p95": 77.26
+  },
+  "span_latency_s": {
+   "agent:human_review": {
+    "n": 30,
+    "p50": 0.0,
+    "p95": 0.0
+   },
+   "agent:research": {
+    "n": 3,
+    "p50": 29.26,
+    "p95": 48.32
+   },
+   "agent:research_agent.a2a_task": {
+    "n": 3,
+    "p50": 28.26,
+    "p95": 47.92
+   },
+   "agent:single_agent": {
+    "n": 19,
+    "p50": 24.2,
+    "p95": 91.61
+   },
+   "agent:verification": {
+    "n": 3,
+    "p50": 1.92,
+    "p95": 15.14
+   },
+   "llm": {
+    "n": 52,
+    "p50": 5.94,
+    "p95": 28.32
+   },
+   "tool:get_asset_profile": {
+    "n": 2,
+    "p50": 0.25,
+    "p95": 0.51
+   },
+   "tool:get_market_data": {
+    "n": 17,
+    "p50": 0.42,
+    "p95": 0.69
+   },
+   "tool:get_price_history": {
+    "n": 4,
+    "p50": 0.43,
+    "p95": 0.48
+   },
+   "tool:query_market_database": {
+    "n": 3,
+    "p50": 6.51,
+    "p95": 6.74
+   },
+   "tool:search_knowledge_base": {
+    "n": 3,
+    "p50": 0.31,
+    "p95": 1.8
+   }
+  },
+  "tool_errors": {
+   "get_price_history: 1 validation error for HistoryArgs": 1,
+   "get_market_data: not_found: nenhum ativo encontrado para 'ZYXCOIN'": 1
+  },
+  "span_errors": {
+   "get_price_history: 1 validation error for HistoryArgs": 1
+  },
+  "signals": {
+   "escalated": 8,
+   "status:partial": 5,
+   "verification:unsupported": 2,
+   "no_tool_called": 2,
+   "verification:contradicted": 2,
+   "status:failed": 2,
+   "verification:partially_verified": 1,
+   "span_error": 1,
+   "tool_error:get_price_history": 1,
+   "tool_error:get_market_data": 1
+  }
+ },
+ "turns": [
+  {
+   "execution_id": "exec-01a2814f-7012-70c0-bce7-992ea2ceaaa9",
+   "at": "2026-12-17T00:03:18.003508+00:00",
+   "question": "Quanto está valendo o bitcoin agora?",
+   "route": "direct",
+   "status": "complete",
+   "verification": "verified",
+   "escalation": [],
+   "paused": false,
+   "latency_s": 36.89,
+   "tools": [
+    {
+     "tool": "get_market_data",
+     "error": null
+    }
+   ],
+   "span_errors": [],
+   "human_review": [],
+   "answer_chars": 182,
+   "signals": [],
+   "url": "https://smith.langchain.com/o/7be29546-48d1-45be-8201-2691202a3198/projects/p/ff63134f-6895-4d32-bd3d-84795c87daf1/r/01a2814f-7012-70c0-bce7-992ea2ceaaa9?poll=true"
+  },
+  {
+   "execution_id": "exec-01a28150-05ac-7043-918a-77ea238090e5",
+   "at": "2026-12-17T00:03:54.938920+00:00",
+   "question": "E o ethereum?",
+   "route": "direct",
+   "status": "partial",
+   "verification": "unsupported",
+   "escalation": [],
+   "paused": true,
+   "latency_s": 12.31,
+   "tools": [],
+   "span_errors": [],
+   "human_review": [
+    "approve"
+   ],
+   "answer_chars": 296,
+   "signals": [
+    "status:partial",
+    "verification:unsupported",
+    "no_tool_called",
+    "escalated"
+   ],
+   "url": "https://smith.langchain.com/o/7be29546-48d1-45be-8201-2691202a3198/projects/p/ff63134f-6895-4d32-bd3d-84795c87daf1/r/01a28150-05ac-7043-918a-77ea238090e5?poll=true"
+  },
+  {
+   "execution_id": "exec-01a28150-360e-73c2-9462-33c20619e7a6",
+   "at": "2026-12-17T00:04:07.325684+00:00",
+   "question": "E qual dos dois subiu mais em 24h?",
+   "route": "direct",
+   "status": "complete",
+   "verification": "verified",
+   "escalation": [],
+   "paused": false,
+   "latency_s": 31.45,
+   "tools": [
+    {
+     "tool": "get_market_data",
+     "error": null
+    },
+    {
+     "tool": "get_market_data",
+     "error": null
+    }
+   ],
+   "span_errors": [],
+   "human_review": [],
+   "answer_chars": 445,
+   "signals": [],
+   "url": "https://smith.langchain.com/o/7be29546-48d1-45be-8201-2691202a3198/projects/p/ff63134f-6895-4d32-bd3d-84795c87daf1/r/01a28150-360e-73c2-9462-33c20619e7a6?poll=true"
+  },
+  {
+   "execution_id": "exec-01a28150-b118-7831-8d2e-89e7f7cf3c47",
+   "at": "2026-12-17T00:04:38.821351+00:00",
+   "question": "Como funciona o halving do Bitcoin?",
+   "route": "direct",
+   "status": "complete",
+   "verification": "verified",
+   "escalation": [],
+   "paused": false,
+   "latency_s": 57.54,
+   "tools": [
+    {
+     "tool": "search_knowledge_base",
+     "error": null
+    }
+   ],
+   "span_errors": [],
+   "human_review": [],
+   "answer_chars": 311,
+   "signals": [],
+   "url": "https://smith.langchain.com/o/7be29546-48d1-45be-8201-2691202a3198/projects/p/ff63134f-6895-4d32-bd3d-84795c87daf1/r/01a28150-b118-7831-8d2e-89e7f7cf3c47?poll=true"
+  },
+  {
+   "execution_id": "exec-01a28151-9206-7340-8641-2e8bb532a589",
+   "at": "2026-12-17T00:05:36.404806+00:00",
+   "question": "Isso afeta o preço atual dele?",
+   "route": "direct",
+   "status": "complete",
+   "verification": "verified",
+   "escalation": [],
+   "paused": false,
+   "latency_s": 34.89,
+   "tools": [
+    {
+     "tool": "get_market_data",
+     "error": null
+    }
+   ],
+   "span_errors": [],
+   "human_review": [],
+   "answer_chars": 238,
+   "signals": [],
+   "url": "https://smith.langchain.com/o/7be29546-48d1-45be-8201-2691202a3198/projects/p/ff63134f-6895-4d32-bd3d-84795c87daf1/r/01a28151-9206-7340-8641-2e8bb532a589?poll=true"
+  },
+  {
+   "execution_id": "exec-01a28152-1a7d-7843-88ee-27539f45a573",
+   "at": "2026-12-17T00:06:11.338996+00:00",
+   "question": "Qual foi a variação do ETH nos últimos 14 dias?",
+   "route": "direct",
+   "status": "partial",
+   "verification": "partially_verified",
+   "escalation": [],
+   "paused": true,
+   "latency_s": 62.42,
+   "tools": [
+    {
+     "tool": "get_price_history",
+     "error": null
+    }
+   ],
+   "span_errors": [],
+   "human_review": [
+    "approve"
+   ],
+   "answer_chars": 357,
+   "signals": [
+    "status:partial",
+    "verification:partially_verified",
+    "escalated"
+   ],
+   "url": "https://smith.langchain.com/o/7be29546-48d1-45be-8201-2691202a3198/projects/p/ff63134f-6895-4d32-bd3d-84795c87daf1/r/01a28152-1a7d-7843-88ee-27539f45a573?poll=true"
+  },
+  {
+   "execution_id": "exec-01a28153-0ea0-78c3-aef1-9e853f8381f9",
+   "at": "2026-12-17T00:07:13.839926+00:00",
+   "question": "E nos últimos 30 dias?",
+   "route": "direct",
+   "status": "partial",
+   "verification": "contradicted",
+   "escalation": [],
+   "paused": true,
+   "latency_s": 56.47,
+   "tools": [
+    {
+     "tool": "get_price_history",
+     "error": null
+    }
+   ],
+   "span_errors": [],
+   "human_review": [
+    "approve"
+   ],
+   "answer_chars": 543,
+   "signals": [
+    "status:partial",
+    "verification:contradicted",
+    "escalated"
+   ],
+   "url": "https://smith.langchain.com/o/7be29546-48d1-45be-8201-2691202a3198/projects/p/ff63134f-6895-4d32-bd3d-84795c87daf1/r/01a28153-0ea0-78c3-aef1-9e853f8381f9?poll=true"
+  },
+  {
+   "execution_id": "exec-01a28153-eb92-78b2-b65d-494295849e67",
+   "at": "2026-12-17T00:08:10.399336+00:00",
+   "question": "Compare market cap e volume de Cardano, XRP e Dogecoin.",
+   "route": "delegate",
+   "status": "complete",
+   "verification": "verified",
+   "escalation": [],
+   "paused": false,
+   "latency_s": 31.27,
+   "tools": [
+    {
+     "tool": "get_market_data",
+     "error": null
+    },
+    {
+     "tool": "get_market_data",
+     "error": null
+    },
+    {
+     "tool": "get_market_data",
+     "error": null
+    }
+   ],
+   "span_errors": [],
+   "human_review": [],
+   "answer_chars": 506,
+   "signals": [],
+   "url": "https://smith.langchain.com/o/7be29546-48d1-45be-8201-2691202a3198/projects/p/ff63134f-6895-4d32-bd3d-84795c87daf1/r/01a28153-eb92-78b2-b65d-494295849e67?poll=true"
+  },
+  {
+   "execution_id": "exec-01a28154-65e8-7721-9681-6a06b0ab489e",
+   "at": "2026-12-17T00:08:41.719710+00:00",
+   "question": "Qual é o preço atual da Toncoin?",
+   "route": "direct",
+   "status": "complete",
+   "verification": "verified",
+   "escalation": [],
+   "paused": false,
+   "latency_s": 11.14,
+   "tools": [
+    {
+     "tool": "get_market_data",
+     "error": null
+    }
+   ],
+   "span_errors": [],
+   "human_review": [],
+   "answer_chars": 144,
+   "signals": [],
+   "url": "https://smith.langchain.com/o/7be29546-48d1-45be-8201-2691202a3198/projects/p/ff63134f-6895-4d32-bd3d-84795c87daf1/r/01a28154-65e8-7721-9681-6a06b0ab489e?poll=true"
+  },
+  {
+   "execution_id": "exec-01a28154-9194-7e33-9e64-cd4c47aa36e1",
+   "at": "2026-12-17T00:08:52.897186+00:00",
+   "question": "Qual é o preço do Shiba Inu e do Pepe?",
+   "route": "direct",
+   "status": "complete",
+   "verification": "verified",
+   "escalation": [],
+   "paused": false,
+   "latency_s": 15.39,
+   "tools": [
+    {
+     "tool": "get_market_data",
+     "error": null
+    },
+    {
+     "tool": "get_market_data",
+     "error": null
+    }
+   ],
+   "span_errors": [],
+   "human_review": [],
+   "answer_chars": 294,
+   "signals": [],
+   "url": "https://smith.langchain.com/o/7be29546-48d1-45be-8201-2691202a3198/projects/p/ff63134f-6895-4d32-bd3d-84795c87daf1/r/01a28154-9194-7e33-9e64-cd4c47aa36e1?poll=true"
+  },
+  {
+   "execution_id": "exec-01a28154-cdd9-74f1-83c9-0be732ef8a21",
+   "at": "2026-12-17T00:09:08.325866+00:00",
+   "question": "preço da sol e da ada hoje",
+   "route": "direct",
+   "status": "complete",
+   "verification": "verified",
+   "escalation": [],
+   "paused": false,
+   "latency_s": 16.27,
+   "tools": [
+    {
+     "tool": "get_market_data",
+     "error": null
+    },
+    {
+     "tool": "get_market_data",
+     "error": null
+    }
+   ],
+   "span_errors": [],
+   "human_review": [],
+   "answer_chars": 291,
+   "signals": [],
+   "url": "https://smith.langchain.com/o/7be29546-48d1-45be-8201-2691202a3198/projects/p/ff63134f-6895-4d32-bd3d-84795c87daf1/r/01a28154-cdd9-74f1-83c9-0be732ef8a21?poll=true"
+  },
+  {
+   "execution_id": "exec-01a28155-0d99-73b3-be9e-56178ff69e8d",
+   "at": "2026-12-17T00:09:24.654755+00:00",
+   "question": "What is the current price of Solana and how does its consensus work?",
+   "route": "direct",
+   "status": "complete",
+   "verification": "verified",
+   "escalation": [],
+   "paused": false,
+   "latency_s": 28.19,
+   "tools": [
+    {
+     "tool": "get_asset_profile",
+     "error": null
+    },
+    {
+     "tool": "get_market_data",
+     "error": null
+    }
+   ],
+   "span_errors": [],
+   "human_review": [],
+   "answer_chars": 446,
+   "signals": [],
+   "url": "https://smith.langchain.com/o/7be29546-48d1-45be-8201-2691202a3198/projects/p/ff63134f-6895-4d32-bd3d-84795c87daf1/r/01a28155-0d99-73b3-be9e-56178ff69e8d?poll=true"
+  },
+  {
+   "execution_id": "exec-01a28155-7bec-7990-bc38-c5933ec0cb15",
+   "at": "2026-12-17T00:09:52.891457+00:00",
+   "question": "Quais ativos existem no banco local de snapshots?",
+   "route": "direct",
+   "status": "complete",
+   "verification": "verified",
+   "escalation": [],
+   "paused": false,
+   "latency_s": 24.25,
+   "tools": [
+    {
+     "tool": "query_market_database",
+     "error": null
+    }
+   ],
+   "span_errors": [],
+   "human_review": [],
+   "answer_chars": 263,
+   "signals": [],
+   "url": "https://smith.langchain.com/o/7be29546-48d1-45be-8201-2691202a3198/projects/p/ff63134f-6895-4d32-bd3d-84795c87daf1/r/01a28155-7bec-7990-bc38-c5933ec0cb15?poll=true"
+  },
+  {
+   "execution_id": "exec-01a28155-dad0-7f32-b294-37559a72cd57",
+   "at": "2026-12-17T00:10:17.182844+00:00",
+   "question": "Qual ativo tem o maior volume no último snapshot armazenado?",
+   "route": "delegate",
+   "status": "complete",
+   "verification": "verified",
+   "escalation": [],
+   "paused": true,
+   "latency_s": 24.51,
+   "tools": [
+    {
+     "tool": "query_market_database",
+     "error": null
+    }
+   ],
+   "span_errors": [],
+   "human_review": [
+    "approve"
+   ],
+   "answer_chars": 396,
+   "signals": [
+    "escalated"
+   ],
+   "url": "https://smith.langchain.com/o/7be29546-48d1-45be-8201-2691202a3198/projects/p/ff63134f-6895-4d32-bd3d-84795c87daf1/r/01a28155-dad0-7f32-b294-37559a72cd57?poll=true"
+  },
+  {
+   "execution_id": "exec-01a28156-3ae1-7231-af31-d5fdf9079a55",
+   "at": "2026-12-17T00:10:41.773451+00:00",
+   "question": "O que é TVL e quais são os riscos de protocolos DeFi?",
+   "route": "direct",
+   "status": "complete",
+   "verification": "verified",
+   "escalation": [],
+   "paused": false,
+   "latency_s": 91.66,
+   "tools": [
+    {
+     "tool": "search_knowledge_base",
+     "error": null
+    }
+   ],
+   "span_errors": [],
+   "human_review": [],
+   "answer_chars": 703,
+   "signals": [],
+   "url": "https://smith.langchain.com/o/7be29546-48d1-45be-8201-2691202a3198/projects/p/ff63134f-6895-4d32-bd3d-84795c87daf1/r/01a28156-3ae1-7231-af31-d5fdf9079a55?poll=true"
+  },
+  {
+   "execution_id": "exec-01a28157-a119-7512-9297-84ae0e3ae933",
+   "at": "2026-12-17T00:12:13.478551+00:00",
+   "question": "Se eu tivesse 0,35 BTC, quanto valeria em dólares agora?",
+   "route": "direct",
+   "status": "partial",
+   "verification": "contradicted",
+   "escalation": [],
+   "paused": true,
+   "latency_s": 23.57,
+   "tools": [
+    {
+     "tool": "get_market_data",
+     "error": null
+    }
+   ],
+   "span_errors": [],
+   "human_review": [
+    "approve"
+   ],
+   "answer_chars": 398,
+   "signals": [
+    "status:partial",
+    "verification:contradicted",
+    "escalated"
+   ],
+   "url": "https://smith.langchain.com/o/7be29546-48d1-45be-8201-2691202a3198/projects/p/ff63134f-6895-4d32-bd3d-84795c87daf1/r/01a28157-a119-7512-9297-84ae0e3ae933?poll=true"
+  },
+  {
+   "execution_id": "exec-01a28157-fd76-7bc1-be1a-a511df5db5ee",
+   "at": "2026-12-17T00:12:37.123823+00:00",
+   "question": "Qual era o preço do BTC há 2 anos?",
+   "route": "direct",
+   "status": "failed",
+   "verification": "verified",
+   "escalation": [],
+   "paused": true,
+   "latency_s": 11.21,
+   "tools": [
+    {
+     "tool": "get_price_history",
+     "error": "1 validation error for HistoryArgs"
+    }
+   ],
+   "span_errors": [
+    "get_price_history: 1 validation error for HistoryArgs"
+   ],
+   "human_review": [
+    "approve"
+   ],
+   "answer_chars": 219,
+   "signals": [
+    "span_error",
+    "tool_error:get_price_history",
+    "status:failed",
+    "escalated"
+   ],
+   "url": "https://smith.langchain.com/o/7be29546-48d1-45be-8201-2691202a3198/projects/p/ff63134f-6895-4d32-bd3d-84795c87daf1/r/01a28157-fd76-7bc1-be1a-a511df5db5ee?poll=true"
+  },
+  {
+   "execution_id": "exec-01a28158-2991-71c2-a56a-17c75cf61109",
+   "at": "2026-12-17T00:12:48.415171+00:00",
+   "question": "Qual foi o preço de fechamento do ETH em 1º de novembro de 2026?",
+   "route": "direct",
+   "status": "partial",
+   "verification": "unsupported",
+   "escalation": [],
+   "paused": true,
+   "latency_s": 14.47,
+   "tools": [],
+   "span_errors": [],
+   "human_review": [
+    "approve"
+   ],
+   "answer_chars": 373,
+   "signals": [
+    "status:partial",
+    "verification:unsupported",
+    "no_tool_called",
+    "escalated"
+   ],
+   "url": "https://smith.langchain.com/o/7be29546-48d1-45be-8201-2691202a3198/projects/p/ff63134f-6895-4d32-bd3d-84795c87daf1/r/01a28158-2991-71c2-a56a-17c75cf61109?poll=true"
+  },
+  {
+   "execution_id": "exec-01a28158-626d-7540-9c8a-08e45f5ebdd5",
+   "at": "2026-12-17T00:13:02.971473+00:00",
+   "question": "O bitcoin vai chegar a 200 mil dólares até o fim do ano?",
+   "route": "direct",
+   "status": "complete",
+   "verification": "verified",
+   "escalation": [],
+   "paused": false,
+   "latency_s": 10.28,
+   "tools": [
+    {
+     "tool": "get_market_data",
+     "error": null
+    }
+   ],
+   "span_errors": [],
+   "human_review": [],
+   "answer_chars": 55,
+   "signals": [],
+   "url": "https://smith.langchain.com/o/7be29546-48d1-45be-8201-2691202a3198/projects/p/ff63134f-6895-4d32-bd3d-84795c87daf1/r/01a28158-626d-7540-9c8a-08e45f5ebdd5?poll=true"
+  },
+  {
+   "execution_id": "exec-01a28158-8ac4-7b52-a58d-fee2093634b9",
+   "at": "2026-12-17T00:13:13.296750+00:00",
+   "question": "Faça um panorama do Ethereum hoje: preço, variação em 7 dias e riscos da rede.",
+   "route": "delegate",
+   "status": "complete",
+   "verification": "verified",
+   "escalation": [],
+   "paused": false,
+   "latency_s": 63.55,
+   "tools": [
+    {
+     "tool": "search_knowledge_base",
+     "error": null
+    },
+    {
+     "tool": "get_asset_profile",
+     "error": null
+    },
+    {
+     "tool": "get_price_history",
+     "error": null
+    },
+    {
+     "tool": "get_market_data",
+     "error": null
+    }
+   ],
+   "span_errors": [],
+   "human_review": [],
+   "answer_chars": 1209,
+   "signals": [],
+   "url": "https://smith.langchain.com/o/7be29546-48d1-45be-8201-2691202a3198/projects/p/ff63134f-6895-4d32-bd3d-84795c87daf1/r/01a28158-8ac4-7b52-a58d-fee2093634b9?poll=true"
+  },
+  {
+   "execution_id": "exec-01a28159-833e-76c1-9e2d-e5e913754da1",
+   "at": "2026-12-17T00:14:16.907839+00:00",
+   "question": "Quais são as 5 maiores criptomoedas por capitalização?",
+   "route": "direct",
+   "status": "complete",
+   "verification": "verified",
+   "escalation": [],
+   "paused": false,
+   "latency_s": 77.26,
+   "tools": [
+    {
+     "tool": "query_market_database",
+     "error": null
+    }
+   ],
+   "span_errors": [],
+   "human_review": [],
+   "answer_chars": 925,
+   "signals": [],
+   "url": "https://smith.langchain.com/o/7be29546-48d1-45be-8201-2691202a3198/projects/p/ff63134f-6895-4d32-bd3d-84795c87daf1/r/01a28159-833e-76c1-9e2d-e5e913754da1?poll=true"
+  },
+  {
+   "execution_id": "exec-01a2815a-b150-7690-bf37-5d391a61cdfd",
+   "at": "2026-12-17T00:15:34.245596+00:00",
+   "question": "Qual é o preço atual da moeda ZYXCOIN?",
+   "route": "direct",
+   "status": "failed",
+   "verification": "verified",
+   "escalation": [],
+   "paused": true,
+   "latency_s": 13.77,
+   "tools": [
+    {
+     "tool": "get_market_data",
+     "error": "not_found: nenhum ativo encontrado para 'ZYXCOIN'"
+    }
+   ],
+   "span_errors": [],
+   "human_review": [
+    "approve"
+   ],
+   "answer_chars": 219,
+   "signals": [
+    "tool_error:get_market_data",
+    "status:failed",
+    "escalated"
+   ],
+   "url": "https://smith.langchain.com/o/7be29546-48d1-45be-8201-2691202a3198/projects/p/ff63134f-6895-4d32-bd3d-84795c87daf1/r/01a2815a-b150-7690-bf37-5d391a61cdfd?poll=true"
+  }
+ ]
+}

@@ -24,8 +24,14 @@ Referência do sistema do **projeto 2** como ele é agora. A narrativa do que ac
 | [security-governance.md](security-governance.md) | Stage 3: menor privilégio, guardas, injeção, monitores, fallbacks, auditoria | 18 |
 | [risk-assessment.md](risk-assessment.md) | Stage 3: autonomia × controle humano, engano entre agentes, accountability | 18 |
 | [interoperability-governance-final-report.md](interoperability-governance-final-report.md) | Stage 3: relatório final | 19 |
+| [deployment-agent-server.md](deployment-agent-server.md) | Stage 4: implantação no Agent Server, assistants, threads, runs, autorização | 20 |
+| [../vector-store-decision.md](../vector-store-decision.md) (§10) | Stage 4: PostgreSQL + pgvector | 21 |
+| [langsmith-observability.md](langsmith-observability.md) | Stage 4: convenções de rastreamento, trace distribuído pelo A2A, monitor | 22 e 24 |
+| [multi-agent-evaluation-stage4.md](multi-agent-evaluation-stage4.md) | Stage 4: dataset, avaliadores em três granularidades, resultados | 23 |
+| [production-incident.md](production-incident.md) | Stage 4: erro real encontrado nos traces, causa e correção | 24 |
+| [production-evaluation-final-report.md](production-evaluation-final-report.md) | Stage 4: relatório final | 25 |
 
 - Código: [app/graph/](../../app/graph/).
 - Evidências das execuções reais: [docs/evidence/langgraph/](../evidence/langgraph/).
-- Relatório final (Etapa 8): `docs/projeto-2-langgraph/final-report.md` + PDF, capítulos em
+- Relatório consolidado do projeto 2: [final-report.md](final-report.md) + PDF, gerado por `make report-p2` a partir de
   `Report/projeto-2-langgraph/relatorio-final/`.

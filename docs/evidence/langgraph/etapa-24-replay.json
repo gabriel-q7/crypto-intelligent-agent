@@ -1,0 +1,38 @@
+{
+ "verifications": 66,
+ "numeric_claims": 66,
+ "changed": [
+  {
+   "traffic": "etapa-24-traffic",
+   "execution_id": "exec-01a28137-bc57-75f2-98e4-68c6fc267825",
+   "question": "Qual foi a variação do ETH nos últimos 14 dias?",
+   "claim": "A variação percentual calculada entre o preço inicial de US$ 1.667,76 e o preço final de US$ 1.366,00 foi de -18.09%",
+   "before": "neutral",
+   "after": "entailment"
+  },
+  {
+   "traffic": "etapa-24-traffic",
+   "execution_id": "exec-01a28137-bc57-75f2-98e4-68c6fc267825",
+   "question": "Qual foi a variação do ETH nos últimos 14 dias?",
+   "claim": "A variação percentual do ETH nos últimos 14 dias foi de -18.09%",
+   "before": "contradiction",
+   "after": "entailment"
+  },
+  {
+   "traffic": "etapa-24-traffic",
+   "execution_id": "exec-01a28143-f4a4-7a43-9e69-85d593b3198b",
+   "question": "Faça um panorama do Ethereum hoje: preço, variação em 7 dias e riscos da rede.",
+   "claim": "O histórico de preço nos últimos 7 dias mostra variações entre $1365.89 (2026-12-16) e $1476.99 (2026-12-13), conforme CoinPaprika (atualizado em 2026-12-16T00:00:00Z)",
+   "before": "neutral",
+   "after": "entailment"
+  },
+  {
+   "traffic": "etapa-24-traffic-after",
+   "execution_id": "exec-01a28158-8ac4-7b52-a58d-fee2093634b9",
+   "question": "Faça um panorama do Ethereum hoje: preço, variação em 7 dias e riscos da rede.",
+   "claim": "O histórico de preço nos últimos 7 dias mostra variações entre $1358.93 (em 2026-12-17) e $1476.99 (em 2026-12-13), conforme CoinPaprika (atualizado em 2026-12-17T00:00:00Z)",
+   "before": "neutral",
+   "after": "entailment"
+  }
+ ]
+}

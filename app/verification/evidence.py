@@ -10,7 +10,7 @@ import unicodedata
 
 from app.integrated.tools import TOOL_CATEGORY
 from app.intent.classifier import find_assets
-from app.services.grounding import extract_figure_readings, format_pct, format_usd
+from app.services.grounding import extract_figure_readings, format_pct, format_usd, is_grounded
 from app.verification.schemas import Claim, EvidenceItem
 
 WORD = re.compile(r"[a-z0-9]+")
@@ -82,6 +82,13 @@ def profile_text(d: dict) -> str:
     return "; ".join(parts)
 
 
+def _calculated_over(data: dict, items: list[EvidenceItem]) -> list[str]:
+    """Ativo de que um cálculo fala: o das observações de onde vieram os DOIS valores. Vazio se algum não veio delas."""
+    sources = [{e for item in items if item.kind != "calc" and is_grounded(data[key], item.numbers)
+                for e in item.entities if e} for key in ("old", "new")]
+    return sorted(sources[0] & sources[1])
+
+
 def build_evidence(observations: list[dict]) -> list[EvidenceItem]:
     items: list[EvidenceItem] = []
 
@@ -145,7 +152,8 @@ def build_evidence(observations: list[dict]) -> list[EvidenceItem]:
                      "score": hit.get("score")})
         elif tool == "calculate_percent_change":
             add("calc", tool, f"Cálculo local: de {data.get('old')} para {data.get('new')} = "
-                f"{data.get('percent_change'):.4f}% (diferença {data.get('absolute_change')})", obs, [], _numbers(data))
+                f"{data.get('percent_change'):.4f}% (diferença {data.get('absolute_change')})", obs,
+                _calculated_over(data, items), _numbers(data))
         elif tool == "search_crypto_asset":
             continue  # identificação de ativo: não sustenta afirmação de mercado
         else:
@@ -164,12 +172,24 @@ def uncovered_assets(claim: Claim, evidence: list[EvidenceItem]) -> list[str]:
     return [a for a in claim.entities if a.upper() not in covered]
 
 
+def missing_figures(text: str, evidence: list[EvidenceItem]) -> list[tuple[str, list[float]]]:
+    """Valores citados no texto que nenhuma das evidências traz. Percentual compara o módulo: o sinal costuma vir da
+    palavra ("caiu 1,11%")."""
+    observed = [n for item in evidence for n in item.numbers]
+    return [(raw, readings) for raw, readings in extract_figure_readings(text)
+            if not any(is_grounded(v, observed) or (raw.endswith("%") and is_grounded(-v, observed)) for v in readings)]
+
+
 def select_evidence(claim: Claim, evidence: list[EvidenceItem], k: int = 3) -> list[EvidenceItem]:
     """As ``k`` evidências mais relevantes para a afirmação (não compara tudo com tudo).
 
     Depois das ``k``, garante para cada ativo da afirmação a melhor evidência que fale dele, se houver:
     "Solana e Bitcoin usam PoS" não pode ser julgada só com trechos sobre Ethereum e Solana
-    (caso real no LangSmith, Fase 5, seção 5.11)."""
+    (caso real no LangSmith, Fase 5, seção 5.11).
+
+    Garante também a evidência de cada valor citado: num histórico longo, os pontos do mesmo ativo ocupavam as ``k``
+    vagas e a variação calculada ficava de fora, então a resposta certa saía como contradita (Etapa 24). Só vale
+    evidência com ativo conhecido e que não seja de outro ativo."""
     claim_words = content_words(claim.text)
     claim_values = [abs(v) for _, readings in extract_figure_readings(claim.text) for v in readings[:1]]
     claim_entities = {normalize(e) for e in claim.entities}
@@ -199,6 +219,12 @@ def select_evidence(claim: Claim, evidence: list[EvidenceItem], k: int = 3) -> l
     selected = [item for _, item in scored[:k]]
     for asset in uncovered_assets(claim, selected):
         best = next((item for _, item in ranked if asset.upper() in assets_in(item) and item not in selected), None)
+        if best is not None:
+            selected.append(best)
+    for figure in missing_figures(claim.text, selected):
+        best = next((item for _, item in ranked if item not in selected and any(item.entities)
+                     and (not claim_entities or claim_entities & {normalize(e) for e in item.entities if e})
+                     and figure not in missing_figures(claim.text, [item])), None)
         if best is not None:
             selected.append(best)
     return selected

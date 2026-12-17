@@ -24,10 +24,9 @@ from langchain_core.language_models import BaseChatModel
 from pydantic import BaseModel, Field, ValidationError
 
 from app.chains.market_chains import ask_json
-from app.services.grounding import extract_figure_readings, is_grounded
 from app.intent.classifier import find_assets
 from app.verification.claims import COLLECTIVE
-from app.verification.evidence import normalize, uncovered_assets
+from app.verification.evidence import missing_figures, normalize, uncovered_assets
 from app.verification.schemas import Claim, ClaimVerification, EvidenceItem, NLILabel
 
 logger = logging.getLogger(__name__)
@@ -67,11 +66,7 @@ def numeric_check(claim: Claim, evidence: list[EvidenceItem]) -> ClaimVerificati
     if claim.kind != "numeric" or not claim.figures:
         return None
     observed = [n for item in evidence for n in item.numbers]
-    missing = []
-    for raw, readings in extract_figure_readings(claim.text):
-        percent = raw.endswith("%")
-        if not any(is_grounded(v, observed) or (percent and is_grounded(-v, observed)) for v in readings):
-            missing.append(raw)
+    missing = [raw for raw, _ in missing_figures(claim.text, evidence)]
     ids = [e.id for e in evidence]
     if not missing:
         return ClaimVerification(claim=claim, label="entailment", confidence=1.0, method="numeric_check",

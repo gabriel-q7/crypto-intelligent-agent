@@ -21,7 +21,8 @@ export
         benchmark benchmark-compare clean-data ui ui-logs eval-upload eval eval-local report \
         research-agent research-agent-logs agent-card stage3-demo \
         platform-build platform-up platform-down platform-logs platform-dev platform-setup platform-smoke platform-ui \
-        ingest-pg vector-compare eval-ma-upload eval-ma eval-ma-local
+        ingest-pg vector-compare eval-ma-upload eval-ma eval-ma-local \
+        production-traffic monitor report-p2
 
 ## ---------------------------------------------------------------- ambiente
 
@@ -174,10 +175,22 @@ eval-ma: ## Experimento multiagente no LangSmith. Ex.: make eval-ma PREFIX=stage
 eval-ma-local: ## Mesma avaliação multiagente sem LangSmith (resultados em docs/evidence/langgraph/)
 	$(RUN) -v "$$PWD":/app app python -m app.evaluation.multi_agent_runner --local --prefix $(or $(PREFIX),local) $(if $(CONFIG),--config $(CONFIG)) $(if $(IDS),--ids $(IDS))
 
+## ---------------------------------------------------------------- monitoramento (Stage 4)
+
+production-traffic: ## Conversas sintéticas contra o Agent Server (exige platform-up e platform-setup)
+	$(RUN) --no-deps -v "$$PWD":/app app python scripts/production_traffic.py --url $(AGENT_SERVER_URL) \
+		--user-token $(PLATFORM_USER_TOKEN) --reviewer-token $(PLATFORM_REVIEWER_TOKEN) $(ARGS)
+
+monitor: ## Resume os traces do LangSmith. Ex.: make monitor ARGS="--environment production --hours 24 --name resumo"
+	$(RUN) --no-deps -v "$$PWD":/app app python -W ignore scripts/langsmith_monitor.py $(ARGS)
+
 ## ---------------------------------------------------------------- relatório
 
 report: ## Relatório técnico final (docs/final-report.md + PDF); confere os números contra as evidências
 	./scripts/generate-report.sh
+
+report-p2: ## Relatório consolidado do projeto 2 (docs/projeto-2-langgraph/final-report.md + PDF)
+	./scripts/generate-report-p2.sh
 
 ## ---------------------------------------------------------------- manutenção
 
