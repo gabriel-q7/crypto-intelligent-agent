@@ -109,20 +109,20 @@ PLATFORM_USER_TOKEN ?= $(lastword $(subst :, ,$(firstword $(subst $(comma), ,$(P
 PLATFORM_REVIEWER_TOKEN ?= $(lastword $(subst :, ,$(firstword $(subst $(comma), ,$(REVIEWER_TOKENS)))))
 
 platform-build: ## Constrói a imagem do LangGraph Agent Server (Dockerfile.agent-server)
-	$(COMPOSE) --profile platform build agent-server
+	$(COMPOSE) build agent-server
 
 platform-up: ## Sobe Agent Server + PostgreSQL + Redis (API em http://localhost:8123)
-	$(COMPOSE) --profile platform up -d --build agent-server
+	$(COMPOSE) up -d --build agent-server
 
 platform-ui: ## Sobe a interface ligada ao Agent Server (http://localhost:8502); rode platform-setup antes
-	$(COMPOSE) --profile platform up -d --build ui-platform
+	$(COMPOSE) up -d --build ui-platform
 	@echo "UI (Agent Server): http://localhost:$(or $(UI_PLATFORM_HOST_PORT),8502)"
 
 platform-down: ## Para o Agent Server, a interface dele e o Redis (Postgres continua)
-	$(COMPOSE) --profile platform stop ui-platform agent-server redis
+	$(COMPOSE) stop ui-platform agent-server redis
 
 platform-logs: ## Logs do Agent Server
-	$(COMPOSE) --profile platform logs -f agent-server
+	$(COMPOSE) logs -f agent-server
 
 platform-dev: ## Agent Server em modo dev (memória, recarga automática) em http://localhost:2024
 	$(COMPOSE) run --rm --no-deps -p 2024:2024 -v "$$PWD":/app app langgraph dev --host 0.0.0.0 --port 2024 --no-browser

@@ -132,7 +132,8 @@ services:
   # Mesma interface, consumindo o LangGraph Agent Server em vez da API FastAPI (make platform-ui, :8502).
   ui-platform:
     build: ./ui
-    profiles: ["platform"]
+    # Sem "profiles": serviço com profile inativo é ignorado por "docker compose stop/down" e fica rodando.
+    # Sobe só por alvo explícito (make platform-up / platform-ui) ou por "docker compose up" sem serviços.
     environment:
       BACKEND_KIND: platform
       AGENT_SERVER_URL: http://agent-server:8000
@@ -170,7 +171,8 @@ services:
   # Stage 4: fila/pub-sub do Agent Server (exigido pelo runtime Postgres da imagem oficial).
   redis:
     image: redis:7.4.12
-    profiles: ["platform"]
+    # Sem "profiles": serviço com profile inativo é ignorado por "docker compose stop/down" e fica rodando.
+    # Sobe só por alvo explícito (make platform-up / platform-ui) ou por "docker compose up" sem serviços.
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -185,7 +187,8 @@ services:
       context: .
       dockerfile: Dockerfile.agent-server
     image: crypto-agent-server
-    profiles: ["platform"]
+    # Sem "profiles": serviço com profile inativo é ignorado por "docker compose stop/down" e fica rodando.
+    # Sobe só por alvo explícito (make platform-up / platform-ui) ou por "docker compose up" sem serviços.
     env_file:
       - path: .env
         required: false
