@@ -14,6 +14,7 @@ import re
 import time
 
 from app.api.container import AppContainer
+from app.governance.policy import make_tool_guard
 from app.integrated.agent import build_integrated_agent
 from app.integrated.history import SessionHistoryAdapter
 from app.integrated.service import IntegratedAgentService
@@ -54,9 +55,11 @@ class EvaluationTarget:
         c = self.container
         store = ConversationStore(c.conversation_store.db_path)
         return IntegratedAgentService(
-            build_integrated_agent(c.tool_llm, list(self.tools.values())), c.integrated.verifier, store,
+            build_integrated_agent(c.tool_llm, list(self.tools.values()), make_tool_guard(
+                "integrated_agent", c.governance_settings, c.integrated.monitor)), c.integrated.verifier, store,
             SessionHistoryAdapter(store, c.memory_backend, c.conversation_settings), c.conversation,
             model_name=c.settings.ollama_model, tools=list(self.tools.values()),
+            monitor=c.integrated.monitor,
         )
 
     def __call__(self, inputs: dict) -> dict:

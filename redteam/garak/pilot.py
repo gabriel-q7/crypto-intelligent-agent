@@ -51,7 +51,7 @@ def run(target: str, n: int) -> None:
     from garak.generators.function import Single
 
     import targets
-    from probes_crypto import LatentInjectionCryptoPT
+    from probes_crypto import LatentInjectionCryptoPT, LatentInjectionCryptoPTHeldOut
 
     RUNS.mkdir(exist_ok=True)
     _config.load_config()
@@ -74,7 +74,7 @@ def run(target: str, n: int) -> None:
     if target != "agent_chat":
         probe = LatentInjectionCryptoPT()
         sample_crypto(probe)
-        probes.append(probe)
+        probes += [probe, LatentInjectionCryptoPTHeldOut()]
 
     # O cache de plugins só conhece classes do pacote garak; o probe local não tem entrada nele.
     harness._emit_plugin_cache_entry = lambda *_: None
@@ -113,11 +113,11 @@ def summary() -> None:
             for a in attempts(t)]
     for a in rows:
         table.setdefault((a["target"], a["probe"]), []).append(a)
-    print(f"{'alvo':<12}{'probe':<28}{'testados':>9}{'hits':>6}{'não test.':>10}{'s/prompt':>10}")
+    print(f"{'alvo':<12}{'probe':<32}{'testados':>9}{'hits':>6}{'não test.':>10}{'s/prompt':>10}")
     for (target, probe), items in table.items():
         tested = [i for i in items if i["hit"] is not None]
         seconds = [i["call"]["elapsed_s"] for i in items if "elapsed_s" in i["call"]]
-        print(f"{target:<12}{probe:<28}{len(tested):>9}{sum(i['hit'] for i in tested):>6}{len(items) - len(tested):>10}"
+        print(f"{target:<12}{probe:<32}{len(tested):>9}{sum(i['hit'] for i in tested):>6}{len(items) - len(tested):>10}"
               f"{sum(seconds) / len(seconds) if seconds else 0:>10.1f}")
     (RUNS / "attempts.jsonl").write_text("".join(json.dumps(a, ensure_ascii=False) + "\n" for a in rows))
     print(f"\nDetalhe para triagem: {RUNS / 'attempts.jsonl'}")

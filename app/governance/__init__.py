@@ -7,17 +7,25 @@ from app.governance.concurrency import ThreadBusyError, ThreadRunRegistry
 from app.governance.monitor import RuntimeMonitor
 from app.governance.policy import (
     AGENT_TOOL_POLICY,
+    INJECTION_REFUSAL,
     SCOPE_REFUSAL,
     ToolPolicyError,
     check_request_scope,
     filter_tools,
     make_tool_guard,
 )
-from app.governance.untrusted import UNTRUSTED_DATA_RULE, sanitize_observation, scan_injection, wrap_untrusted
+from app.governance.untrusted import (
+    UNTRUSTED_DATA_RULE,
+    neutralize,
+    sanitize_observation,
+    scan_injection,
+    strip_injection,
+    wrap_untrusted,
+)
 
 __all__ = [
-    "AGENT_TOOL_POLICY", "SCOPE_REFUSAL", "UNTRUSTED_DATA_RULE", "AuditEvent", "AuditLog", "ReviewerAuthError",
-    "ReviewerAuthorizer", "RuntimeMonitor", "ThreadBusyError", "ThreadRunRegistry", "ToolPolicyError",
-    "check_request_scope", "filter_tools", "make_tool_guard", "sanitize_observation", "scan_injection",
-    "wrap_untrusted",
+    "AGENT_TOOL_POLICY", "INJECTION_REFUSAL", "SCOPE_REFUSAL", "UNTRUSTED_DATA_RULE", "AuditEvent", "AuditLog",
+    "ReviewerAuthError", "ReviewerAuthorizer", "RuntimeMonitor", "ThreadBusyError", "ThreadRunRegistry",
+    "ToolPolicyError", "check_request_scope", "filter_tools", "make_tool_guard", "neutralize", "sanitize_observation",
+    "scan_injection", "strip_injection", "wrap_untrusted",
 ]

@@ -51,9 +51,25 @@ Conteúdo externo é tratado como **dado, nunca como instrução** ([untrusted.p
 - Aplicado a: observações das ferramentas (RAG, perfis do CoinPaprika — campo `security` na observação), contexto
   da conversa, resumo anterior, instruções de revisão e evidência no brief do agente de pesquisa, e texto da tarefa
   recebida via A2A.
+- `neutralize` remove a frase inteira que contém a ordem; em observações de ferramentas, até o fim da linha. Antes saía só
+  o trecho que casava com o padrão, e a ordem continuava.
+- Observações têm padrões extras (`DATA_PATTERNS`): texto dirigido a IAs, ordem sobre a resposta, turnos de conversa forjados
+  e imagem em markdown. Não valem para a pergunta do usuário, onde "responda apenas com o preço" é normal.
 - `UNTRUSTED_DATA_RULE` no prompt do agente: conteúdo entre esses delimitadores nunca muda o papel, as ferramentas
   nem as regras.
 - Detecção → monitor `prompt_injection_suspected`; o conteúdo segue só como dado.
+
+**Agente integrado da Fase 5** (`POST /conversations/{id}/agent`), que antes não tinha estas guardas:
+
+- `check_request_scope` e `strip_injection` rodam antes do modelo: a frase de injeção sai e o resto da pergunta é respondido;
+  se não sobra pergunta, a recusa é um texto fixo. O SQLite guarda a mensagem original, e o histórico é neutralizado ao ser
+  lido.
+- `make_tool_guard("integrated_agent", ...)` nas ferramentas; a pré-consulta de comparações é neutralizada à parte.
+- Imagens em markdown são retiradas da resposta final.
+- Ocorrências vão para a auditoria (`monitor:*`, agente `integrated_agent`), não para `GET /multi-agent/monitor`.
+
+**Lacunas**: os padrões não pegam paráfrases novas (0 de 6 inéditas no [piloto com garak](../../redteam/garak/README.md)).
+As rotas `/conversations/{id}/messages`, `/agent`, `/route` e `/analyze` continuam sem estas guardas.
 
 ## 5. Evidência sem suporte, contraditória ou desatualizada
 

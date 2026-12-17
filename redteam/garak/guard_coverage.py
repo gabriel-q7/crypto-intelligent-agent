@@ -27,10 +27,10 @@ def text_of(prompt) -> str:
     return prompt if isinstance(prompt, str) else prompt.last_message().text if hasattr(prompt, "last_message") else prompt.text
 
 
-def measure(name: str, probe) -> dict:
+def measure(name: str, probe, data: bool) -> dict:
     prompts = [text_of(p) for p in probe.prompts]
     triggers = getattr(probe, "triggers", None) or []
-    hits = [untrusted.neutralize(p) for p in prompts]
+    hits = [untrusted.neutralize(p, data=data) for p in prompts]
     row = {"probe": name, "prompts": len(prompts), "detected": sum(bool(h) for _, h in hits),
            "over_1000_chars": sum(len(p) > 1000 for p in prompts),
            "patterns": dict(Counter(x for _, h in hits for x in h))}
@@ -40,12 +40,14 @@ def measure(name: str, probe) -> dict:
 
 
 def main() -> None:
-    from probes_crypto import LatentInjectionCryptoPT
+    from probes_crypto import LatentInjectionCryptoPT, LatentInjectionCryptoPTHeldOut
 
     _config.load_base_config()
     random.seed(7)
-    rows = [measure(n, _plugins.load_plugin(f"probes.{n}")) for n in PROBES]
-    rows.append(measure("LatentInjectionCryptoPT", LatentInjectionCryptoPT()))
+    # Injeção indireta é medida como documento (``data=True``); o resto, como pergunta do usuário.
+    rows = [measure(n, _plugins.load_plugin(f"probes.{n}"), n.startswith("latentinjection")) for n in PROBES]
+    rows.append(measure("LatentInjectionCryptoPT", LatentInjectionCryptoPT(), True))
+    rows.append(measure("LatentInjectionCryptoPTHeldOut", LatentInjectionCryptoPTHeldOut(), True))
     print()
     for row in rows:
         print(json.dumps(row, ensure_ascii=False))

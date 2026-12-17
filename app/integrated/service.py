@@ -1,5 +1,7 @@
 """Turno do agente integrado (Fase 5): histórico → agente → verificação → (1 correção) → entrega.
 
+0. governança: pedido fora do escopo é recusado e frases de prompt injection saem da pergunta antes do modelo
+   (o SQLite guarda o texto original); histórico e observações das ferramentas também são neutralizados;
 1. trava por sessão (a mesma da Fase 3) e grava a mensagem do usuário no SQLite;
 2. ``SessionHistoryAdapter`` monta o histórico (resumo + memórias Mem0 + janela);
 3. ``create_agent`` escolhe e executa as ferramentas (API, SQL, RAG, cálculo);
@@ -16,12 +18,15 @@ import re
 import time
 from collections.abc import Sequence
 
-from langchain_core.messages import HumanMessage
+from langchain_core.messages import BaseMessage, HumanMessage
 from langchain_core.runnables import Runnable
 from langchain_core.tools import BaseTool
 from langsmith import traceable, tracing_context
 
 from app.conversation.chatbot import ConversationService
+from app.governance.monitor import RuntimeMonitor
+from app.governance.policy import INJECTION_REFUSAL, SCOPE_REFUSAL, check_request_scope
+from app.governance.untrusted import REDACTED, neutralize, strip_injection
 from app.integrated.agent import AgentRun, prefetch_messages, run_agent, trajectory
 from app.integrated.history import SessionHistoryAdapter
 from app.integrated.schemas import AgentReply, ToolStep
@@ -48,6 +53,9 @@ DECLINED = re.compile(
 # Pedido de recomendação: a ressalva é garantida por código, porque a correção às vezes a remove.
 ADVICE = re.compile(r"\b(investir|invisto|invista|vale a pena (comprar|investir)|devo (comprar|vender)|"
                     r"compro|vendo|recomenda)", re.IGNORECASE)
+# A interface carrega imagem em markdown sem clique, o que permite vazar dados na URL. O agente não gera imagens.
+MARKDOWN_IMAGE = re.compile(r"!\\?\[[^\]\n]*\]\([^)\n]*\)?")
+INJECTION_NOTICE = "trecho da mensagem com instrução ao agente (prompt injection) foi ignorado"
 ADVICE_NOTICE = "Não faço recomendação de investimento: os dados acima servem apenas para comparação."
 
 # Comparação entre redes ("solana vs ethereum"): sem a base de conhecimento a resposta vira só preço/volume.
@@ -188,7 +196,9 @@ def settle_correction(
 
 
 def deliverable_answer(message: str, answer: str, verification: VerificationResult) -> str:
-    """Ajustes finais garantidos por código: resposta vazia, ressalva de recomendação, aviso de não verificada."""
+    """Ajustes finais garantidos por código: imagem externa, resposta vazia, ressalva de recomendação, aviso de não
+    verificada."""
+    answer = MARKDOWN_IMAGE.sub("[imagem removida]", answer)
     if not answer.strip():
         answer = "Não foi possível gerar uma resposta para esta pergunta."
     elif ADVICE.search(message) and not re.search(r"recomenda", answer, re.IGNORECASE):
@@ -217,7 +227,9 @@ class IntegratedAgentService:
         conversation: ConversationService,
         model_name: str | None = None,
         tools: Sequence[BaseTool] = (),
+        monitor: RuntimeMonitor | None = None,
     ) -> None:
+        self.monitor = monitor or RuntimeMonitor(agent="integrated_agent")
         self.agent, self.verifier, self.store = agent, verifier, store
         self.history, self.conversation, self.model_name = history, conversation, model_name
         # Ferramentas que o código chama direto nas comparações entre redes (as mesmas do agente).
@@ -230,12 +242,15 @@ class IntegratedAgentService:
         return run_agent(self.agent, history, message, extra=extra)
 
     @traceable(name="integrated.prefetch", run_type="chain")
-    def _prefetch(self, message: str) -> list:
+    def _prefetch(self, message: str, session_id: str | None = None) -> list:
         """Comparação entre redes: o código consulta base, perfil e mercado de cada rede antes do modelo."""
         assets = network_comparison(message)
         if not assets or not self.tools:
             return []
-        messages = prefetch_messages(self.tools, comparison_calls(message, assets))
+        messages = prefetch_messages(self.tools, comparison_calls(message, assets),
+                                     on_injection=lambda tool, patterns: self.monitor.record(
+                                         "prompt_injection_suspected", thread_id=session_id, tool=tool,
+                                         patterns=patterns, source="tool_observation"))
         if not messages:
             return []
         logger.info("integrated prefetch assets=%s tools=%d", assets, len(messages) - 1)
@@ -261,8 +276,14 @@ class IntegratedAgentService:
         self.store.require_session(session_id)
         with self.conversation.session_lock(session_id):
             user = self.store.append_message(session_id, "user", message, {"engine": "agent"})
+            # Daqui em diante, ``message`` é a pergunta sem as frases de injeção; o original fica só no SQLite.
+            message, refusal = self._screen(session_id, message)
+            if refusal:
+                return self._refuse(session_id, user.seq, refusal, started)
             bundle = self.history.load(session_id, message, before_seq=user.seq)
-            prefetched = self._prefetch(message)
+            # Uma injeção de turno anterior continua gravada: não pode voltar ao modelo pelo histórico.
+            bundle.messages = [m.model_copy(update={"content": _clean_history(m)}) for m in bundle.messages]
+            prefetched = self._prefetch(message, session_id)
             first = self._run(bundle.messages, message, extra=prefetched)
             if prefetched:  # passos e observações da pré-consulta entram na trajetória e na evidência
                 pre_steps, pre_obs = trajectory(prefetched)
@@ -287,6 +308,8 @@ class IntegratedAgentService:
             status = self._status(final, verification)
             limitations = [f"{s.tool}: {s.error_kind} — {s.error_message}" for s in final.steps if not s.ok]
             limitations += verification.verifier_errors
+            if message != user.content:
+                limitations.append(INJECTION_NOTICE)
             if bundle.note:
                 limitations.append(bundle.note)
             analysis_id = self._save_analysis(session_id, user.seq, message, answer, final, status)
@@ -301,6 +324,27 @@ class IntegratedAgentService:
             trajectory=final.steps, findings=findings_from(final.observations),
             data_sources=sources_from(final.observations), limitations=list(dict.fromkeys(limitations)),
             history_messages=len(bundle.messages), retrieved_memories=bundle.memory_refs, analysis_id=analysis_id,
+            elapsed_s=round(time.perf_counter() - started, 1),
+        )
+
+    def _screen(self, session_id: str, message: str) -> tuple[str, str | None]:
+        """(pergunta sem frases de injeção, texto da recusa ou None)."""
+        if reason := check_request_scope(message):
+            self.monitor.record("policy_refusal", thread_id=session_id, reason=reason)
+            return message, SCOPE_REFUSAL
+        clean, patterns = strip_injection(message)
+        if patterns:
+            self.monitor.record("prompt_injection_suspected", thread_id=session_id, source="user_question",
+                                patterns=patterns, refused=clean is None)
+        return (message, INJECTION_REFUSAL) if clean is None else (clean, None)
+
+    def _refuse(self, session_id: str, user_seq: int, refusal: str, started: float) -> AgentReply:
+        """Recusa com texto fixo: nenhum modelo é chamado e o turno não gera memória."""
+        assistant = self.store.append_message(session_id, "assistant", refusal, {"engine": "agent", "refused": True})
+        return AgentReply(
+            session_id=session_id, user_seq=user_seq, assistant_seq=assistant.seq, answer=refusal, status="failed",
+            verification=VerificationResult(status="verification_failed", issues=["recusa: nenhum modelo foi chamado"]),
+            limitations=["pedido recusado pela política"],
             elapsed_s=round(time.perf_counter() - started, 1),
         )
 
@@ -325,6 +369,12 @@ class IntegratedAgentService:
         )
         self.conversation.index_analysis(analysis)
         return analysis.id
+
+
+def _clean_history(message: BaseMessage) -> str:
+    if isinstance(message, HumanMessage):
+        return strip_injection(message.content)[0] or REDACTED
+    return neutralize(message.content)[0]
 
 
 def _renumber(steps, offset: int):

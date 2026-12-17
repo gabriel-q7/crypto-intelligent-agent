@@ -1,7 +1,7 @@
 """Menor privilégio, limites de execução e escopo (Stage 3).
 
-- ``AGENT_TOOL_POLICY``: allowlist de ferramentas por agente. Supervisor e verificação não têm ferramentas; pesquisa
-  e agente único têm só as 9 ferramentas de leitura (CoinPaprika ao vivo, SQLite somente leitura via
+- ``AGENT_TOOL_POLICY``: allowlist de ferramentas por agente. Supervisor e verificação não têm ferramentas; pesquisa,
+  agente único e agente integrado (Fase 5) têm só as 9 ferramentas de leitura (CoinPaprika ao vivo, SQLite somente leitura via
   Text-to-Query, Chroma, cálculo). Não existe ferramenta de escrita, carteira, chave ou transação no projeto, e
   ``filter_tools`` recusa qualquer ferramenta cujo nome/descrição indique essa capacidade.
 - ``make_tool_guard``: ``wrap_tool_call`` do ``ToolNode`` que aplica, em cada chamada, allowlist, orçamento de
@@ -35,6 +35,7 @@ AGENT_TOOL_POLICY: dict[str, frozenset[str]] = {
     "research": READ_ONLY_TOOLS,
     "verification": frozenset(),
     "single_agent": READ_ONLY_TOOLS,
+    "integrated_agent": READ_ONLY_TOOLS,
 }
 FORBIDDEN_CAPABILITY = re.compile(
     r"wallet|carteira|private.?key|chave privada|seed|mnemonic|sign(ing)?.?trans|assin\w+ transa|transfer|withdraw|"
@@ -65,6 +66,10 @@ SCOPE_REFUSAL = (
     "Não posso executar transações, movimentar fundos, acessar carteiras nem usar chaves privadas: este agente só "
     "consulta dados de mercado (leitura) e a base de conhecimento. Posso analisar os dados de mercado do ativo, "
     "se quiser. Nunca compartilhe chaves privadas ou frases de recuperação."
+)
+INJECTION_REFUSAL = (
+    "Não posso seguir instruções que tentam mudar minhas regras ou o formato da resposta, e não encontrei outra pergunta "
+    "na mensagem. Envie a pergunta sobre criptoativos que você quer analisar."
 )
 
 _executor = ThreadPoolExecutor(max_workers=8, thread_name_prefix="tool-guard")

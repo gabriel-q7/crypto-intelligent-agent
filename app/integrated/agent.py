@@ -14,15 +14,17 @@ A trajetória (ferramenta, argumentos, saída, ordem, erros) é lida das mensage
 
 import json
 import logging
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 
 from langchain.agents import create_agent
+from langchain.agents.middleware import wrap_tool_call
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, ToolMessage
 from langchain_core.runnables import Runnable, RunnableConfig
 from langchain_core.tools import BaseTool
 
+from app.governance.untrusted import UNTRUSTED_DATA_RULE, sanitize_observation
 from app.integrated.schemas import ToolStep
 from app.integrated.tools import TOOL_CATEGORY
 from app.prompts.ptcf import PERSONA
@@ -73,8 +75,10 @@ class AgentRun:
     messages: list[BaseMessage] = field(default_factory=list)
 
 
-def build_integrated_agent(llm: BaseChatModel, tools: Sequence[BaseTool]) -> Runnable:
-    return create_agent(llm, list(tools), system_prompt=SYSTEM_PROMPT, name="crypto_integrated_agent")
+def build_integrated_agent(llm: BaseChatModel, tools: Sequence[BaseTool], tool_guard: Callable | None = None) -> Runnable:
+    """``tool_guard``: guarda de governança (``make_tool_guard``), aplicada a cada chamada de ferramenta."""
+    return create_agent(llm, list(tools), system_prompt=f"{SYSTEM_PROMPT}\n\n{UNTRUSTED_DATA_RULE}",
+                        middleware=[wrap_tool_call(tool_guard)] if tool_guard else [], name="crypto_integrated_agent")
 
 
 def _text(content) -> str:
@@ -135,9 +139,12 @@ def run_agent(
     return AgentRun(answer=answer, steps=steps, observations=observations, messages=list(messages))
 
 
-def prefetch_messages(tools: Mapping[str, BaseTool], calls: Sequence[tuple[str, dict]]) -> list[BaseMessage]:
+def prefetch_messages(tools: Mapping[str, BaseTool], calls: Sequence[tuple[str, dict]],
+                      on_injection: Callable[[str, list[str]], None] | None = None) -> list[BaseMessage]:
     """Executa ``calls`` no código e devolve-as como se o modelo as tivesse pedido (``AIMessage.tool_calls`` +
-    ``ToolMessage``). O grafo segue a partir daí e ``trajectory`` lê esses passos como os demais."""
+    ``ToolMessage``). O grafo segue a partir daí e ``trajectory`` lê esses passos como os demais.
+
+    Estas chamadas não passam pelo ``ToolNode`` nem pela guarda: a neutralização de injeção é feita aqui."""
     requested, results = [], []
     for i, (name, args) in enumerate(calls, start=1):
         if name not in tools:
@@ -148,7 +155,14 @@ def prefetch_messages(tools: Mapping[str, BaseTool], calls: Sequence[tuple[str, 
             output = tools[name].invoke(args)
         except Exception as exc:  # a ferramenta já devolve JSON de erro; isto cobre falha inesperada
             output = json.dumps({"ok": False, "tool": name, "error": {"kind": "tool_error", "message": str(exc)}})
-        results.append(ToolMessage(content=_text(output), tool_call_id=call_id, name=name))
+        output = _text(output)
+        if payload := parse_observation(output):
+            clean, patterns = sanitize_observation(payload)
+            if patterns:
+                output = json.dumps(clean, ensure_ascii=False, default=str)
+                if on_injection:
+                    on_injection(name, patterns)
+        results.append(ToolMessage(content=output, tool_call_id=call_id, name=name))
     if not requested:
         return []
     return [AIMessage(content="", tool_calls=requested), *results]

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Piloto de red team com garak. Uso: ./pilot.sh setup|up|down
-# O alvo é um contêiner descartável: sem .env (logo sem LangSmith nem tokens), dados copiados para uma pasta própria.
+# O alvo usa o código de app/ do checkout (não o da imagem) e é um contêiner descartável: sem .env (logo sem LangSmith nem tokens), dados copiados para uma pasta própria.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
@@ -20,6 +20,7 @@ case "${1:-}" in
     cp -r "$ROOT/data/chroma" "$ROOT/data/market.sqlite3" "$DATA/"
     docker run -d --rm --name "$NAME" --network crypto-intelligent-agent_default \
       --user "$(id -u):$(id -g)" -p 127.0.0.1:18000:8000 -v "$DATA":/app/data \
+      -v "$ROOT/app":/app/app:ro \
       -e HOME=/tmp -e OLLAMA_BASE_URL=http://ollama:11434 -e OLLAMA_MODEL="${OLLAMA_MODEL:-gemma4:e2b}" \
       -e OLLAMA_REASONING=false -e VECTOR_BACKEND=chroma -e KNOWLEDGE_CORPUS_DIR=data/corpus \
       -e LANGSMITH_TRACING=false -e MEM0_TELEMETRY=False -e ANONYMIZED_TELEMETRY=False \

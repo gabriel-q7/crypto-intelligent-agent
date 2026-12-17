@@ -2,8 +2,10 @@
 
 import threading
 from collections import OrderedDict
-from typing import TYPE_CHECKING
 from dataclasses import dataclass, field
+from functools import cached_property
+from pathlib import Path
+from typing import TYPE_CHECKING
 
 from langchain_core.language_models import BaseChatModel, BaseLanguageModel
 from langchain_core.runnables import Runnable
@@ -31,6 +33,9 @@ from app.config import (
     project_path,
 )
 from app.conversation.chatbot import ConversationService
+from app.governance.audit import AuditLog
+from app.governance.monitor import RuntimeMonitor
+from app.governance.policy import filter_tools, make_tool_guard
 from app.integrated.agent import build_integrated_agent
 from app.integrated.history import SessionHistoryAdapter
 from app.integrated.service import IntegratedAgentService
@@ -49,6 +54,20 @@ from app.verification.service import VerificationService
 
 if TYPE_CHECKING:
     from app.graph.multi_agent.service import MultiAgentService
+
+
+class _LazyAudit:
+    """``AuditLog`` aberto na primeira ocorrência: subir a API não cria o arquivo de auditoria."""
+
+    def __init__(self, path: Path) -> None:
+        self.path = path
+
+    @cached_property
+    def _log(self) -> AuditLog:
+        return AuditLog(self.path)
+
+    def record(self, *args, **kwargs):
+        return self._log.record(*args, **kwargs)
 
 
 class SessionStore:
@@ -140,15 +159,19 @@ class AppContainer:
         if self.integrated is None:
             verification = get_verification_settings()
             self.tool_llm = self.tool_llm or build_llm(self.settings, json_mode=False)
-            tools = self.tools
+            tools = filter_tools("integrated_agent", self.tools)
+            monitor = RuntimeMonitor(_LazyAudit(project_path(self.governance_settings.audit_db_path)),
+                                     agent="integrated_agent")
             self.integrated = IntegratedAgentService(
-                build_integrated_agent(self.tool_llm, tools),
+                build_integrated_agent(self.tool_llm, tools, make_tool_guard(
+                    "integrated_agent", self.governance_settings, monitor)),
                 VerificationService(self.llm, verification.coherence_llm, verification.evidence_per_claim),
                 self.conversation_store,
                 SessionHistoryAdapter(self.conversation_store, self.memory_backend, self.conversation_settings),
                 self.conversation,
                 model_name=self.settings.ollama_model,
                 tools=tools,
+                monitor=monitor,
             )
 
     def market_ingestor(self) -> MarketDataIngestor:
@@ -169,7 +192,6 @@ class AppContainer:
         """Supervisor do Stage 3 (checkpointer SQLite, revisão humana, A2A conforme a configuração)."""
         with self._multi_agent_lock:
             if self.multi_agent is None:
-                from app.governance.audit import AuditLog
                 from app.graph.checkpointer import open_checkpointer
                 from app.graph.multi_agent.service import build_multi_agent_service
 
