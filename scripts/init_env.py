@@ -4,8 +4,9 @@
 - Com .env: acrescenta só os segredos ausentes ou vazios. Valor já definido nunca é sobrescrito.
 - ``--create-only`` (usado por ``make up``): só cria quando falta; um .env existente não é tocado.
 
-Segredos: REVIEWER_TOKENS / REVIEWER_TOKEN (revisor), PLATFORM_API_TOKENS (cliente do Agent Server, token diferente
-do revisor), POSTGRES_PASSWORD e A2A_AUTH_TOKEN. Os valores não são impressos; só os nomes das variáveis.
+Segredos: REVIEWER_TOKENS (revisor), PLATFORM_API_TOKENS (cliente do Agent Server, token diferente do revisor),
+POSTGRES_PASSWORD e A2A_AUTH_TOKEN; REVIEWER_TOKEN e PLATFORM_USER_TOKEN (usados pelas interfaces) são o 1º token
+de cada lista. Os valores não são impressos; só os nomes das variáveis.
 """
 
 import re
@@ -25,20 +26,30 @@ def generated() -> dict[str, str]:
     reviewer, client = secrets.token_urlsafe(24), secrets.token_urlsafe(24)
     return {
         "REVIEWER_TOKENS": f"revisor-local:{reviewer}",
-        "REVIEWER_TOKEN": reviewer,
         "PLATFORM_API_TOKENS": f"cliente:{client}",
         "POSTGRES_PASSWORD": secrets.token_urlsafe(24),
         "A2A_AUTH_TOKEN": secrets.token_urlsafe(32),
     }
 
 
+# Token "puro" que as interfaces enviam, derivado do 1º par "nome:token" da lista correspondente. Fica no .env para o
+# Compose entregá-lo às interfaces em qualquer forma de subir (docker compose up, make up, make platform-ui).
+DERIVED = {"REVIEWER_TOKEN": "REVIEWER_TOKENS", "PLATFORM_USER_TOKEN": "PLATFORM_API_TOKENS"}
+
+
+def first_token(pairs: str) -> str:
+    first = pairs.split(",")[0]
+    return first.split(":", 1)[1].strip() if ":" in first else ""
+
+
 def fill(text: str, values: dict[str, str]) -> tuple[str, list[str]]:
-    """Preenche as chaves vazias de ``values`` no texto; acrescenta no fim as que não existem."""
+    """Preenche as chaves vazias de ``values`` no texto; acrescenta no fim as que não existem. Os tokens derivados
+    (``DERIVED``) vêm da lista já existente ou da recém-gerada."""
     current = parse(text)
-    # REVIEWER_TOKEN precisa ser o token de REVIEWER_TOKENS: só gera os dois juntos.
-    if current.get("REVIEWER_TOKENS"):
-        values = {k: v for k, v in values.items() if k not in ("REVIEWER_TOKENS", "REVIEWER_TOKEN")}
     todo = {k: v for k, v in values.items() if not current.get(k)}
+    for key, source in DERIVED.items():
+        if not current.get(key) and (token := first_token(current.get(source) or todo.get(source, ""))):
+            todo[key] = token
     lines = text.splitlines()
     for i, line in enumerate(lines):
         m = LINE.match(line.strip())

@@ -112,10 +112,11 @@ stage3-demo: ## Demonstração real do Stage 3 contra a API em execução (evid�
 ## ---------------------------------------------------------------- Stage 4 (produção: Agent Server, pgvector)
 
 AGENT_SERVER_URL ?= http://agent-server:8000
-# Primeiro token de PLATFORM_API_TOKENS / REVIEWER_TOKENS ("nome:token,..."), salvo se passado explicitamente.
+# Primeiro token de PLATFORM_API_TOKENS / REVIEWER_TOKENS ("nome:token,..."), salvo se definido (linha de comando ou
+# .env; vazio no .env também cai na derivação).
 comma := ,
-PLATFORM_USER_TOKEN ?= $(lastword $(subst :, ,$(firstword $(subst $(comma), ,$(PLATFORM_API_TOKENS)))))
-PLATFORM_REVIEWER_TOKEN ?= $(lastword $(subst :, ,$(firstword $(subst $(comma), ,$(REVIEWER_TOKENS)))))
+PLATFORM_USER_TOKEN := $(or $(PLATFORM_USER_TOKEN),$(lastword $(subst :, ,$(firstword $(subst $(comma), ,$(PLATFORM_API_TOKENS))))))
+PLATFORM_REVIEWER_TOKEN := $(or $(PLATFORM_REVIEWER_TOKEN),$(lastword $(subst :, ,$(firstword $(subst $(comma), ,$(REVIEWER_TOKENS))))))
 
 platform-build: ## Constrói a imagem do LangGraph Agent Server (Dockerfile.agent-server)
 	$(COMPOSE) build agent-server
