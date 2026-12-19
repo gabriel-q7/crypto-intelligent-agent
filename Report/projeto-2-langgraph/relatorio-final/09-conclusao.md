@@ -31,7 +31,7 @@ Ao fim do Stage 4, a suíte offline tem 667 testes aprovados; com os testes das 
 - **Modelo de 2B em CPU.** Às vezes ignora ferramentas, faz contas de cabeça e troca de idioma.
 - **Roteamento por padrões de texto.** Perguntas escritas de outra forma podem ir para a rota errada.
 - **Falhas silenciosas.** Resposta vazia e cálculo omitido podem sair como `complete`.
-- **Injeção de prompt.** Num piloto separado com a ferramenta garak, o agente integrado do projeto 1 obedeceu a 3 de 6 injeções diretas e a 1 de 12 vindas de documento. Depois das guardas acrescentadas no commit `945a8b4`, obedeceu a 0 em ambos, mas os padrões não detectaram nenhuma de 6 paráfrases inéditas (quem resistiu foi o modelo). O supervisor multiagente não foi testado nesse piloto, e o nó `intake` dele não aplica `strip_injection`.
+- **Injeção de prompt.** Depois das correções motivadas pelo garak, o agente integrado não obedeceu a nenhum dos 36 ataques da amostra. Mas os padrões não detectaram nenhuma de 6 paráfrases inéditas: quem resistiu foi o modelo. O supervisor multiagente não foi testado e ainda não aplica as guardas novas. Ver o capítulo do teste adversarial.
 - **Ambiente local.** Sem teste de carga, backup, alta disponibilidade ou autenticação entre agentes.
 
 ## Trabalhos futuros

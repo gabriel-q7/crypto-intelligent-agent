@@ -27,6 +27,7 @@ REPORT_SOURCES=(
     "$CHAPTERS/05-multiagente.md"
     "$CHAPTERS/06-interoperabilidade.md"
     "$CHAPTERS/07-producao.md"
+    "$CHAPTERS/07a-teste-adversarial.md"
     "$CHAPTERS/08-decisoes-transversais.md"
     "$CHAPTERS/09-conclusao.md"
     "$CHAPTERS/98-referencias.md"

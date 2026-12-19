@@ -15,6 +15,7 @@
 
 - **Supabase → PostgreSQL puro.** A primeira versão usou a imagem do Supabase. Depois de validada, foi trocada por decisão do autor. O acesso é por DSN, então um Postgres gerenciado continua sendo uma troca de configuração.
 - **AutoGen comparado, não implementado.** A comparação é documental.
+- **Ferramenta de teste fora do enunciado.** O enunciado pedia guardrails, não uma ferramenta de teste. O garak foi acrescentado depois do Stage 4 para atacar as defesas com ataques públicos, e não com os do próprio autor. Fica fora da aplicação.
 - **Caminhos dos documentos.** Seguem a convenção do repositório (`Report/` para a narrativa, `docs/` para a referência), e não os nomes sugeridos.
 
 ## Um padrão que se repetiu
