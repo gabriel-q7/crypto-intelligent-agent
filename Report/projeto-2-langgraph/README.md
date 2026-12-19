@@ -48,6 +48,7 @@ em `docs/evidence/langgraph/`.
 | 24 — Monitoramento e erro real | [etapa-24-monitoramento-erro-real.md](etapa-24-monitoramento-erro-real.md) | Concluída em 2026-12-16 |
 | 25 — Documentação e relatório final do Stage 4 | [etapa-25-documentacao-relatorio.md](etapa-25-documentacao-relatorio.md) | Concluída em 2026-12-16 |
 | Pós-Stage 4 — piloto garak, guardas de injeção do agente integrado e revisão do código | [revisao-2026-12-17.md](revisao-2026-12-17.md) | Registrado em 2026-12-17; defeitos abertos listados |
+| Pós-Stage 4 — revisão da interface multiagente e revisão humana com pergunta e opções | [revisao-ui-hitl-2026-12-19.md](revisao-ui-hitl-2026-12-19.md) | Registrado em 2026-12-19 |
 | **Stage 5 — redesenho orientado a padrões** (Etapas 26 a 31) | — | Planejado, não iniciado |
 
 ## Convenções

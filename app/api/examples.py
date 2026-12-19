@@ -248,8 +248,17 @@ MULTI_AGENT_RUN = {
                    "Recusado por regra, sem chamar o modelo."),
 }
 MULTI_AGENT_REVIEW = {
+    "option": _ex("Responder à pergunta da revisão",
+                  {"review_id": "turn-<id>:r0", "option_id": "retry"},
+                  "Use o review_id e um id de review_question.options do evento human_review_required (GET "
+                  "/multi-agent/threads/{id}/review). Ids: retry (pesquisar de novo), deliver (entregar), "
+                  "discard (descartar)."),
+    "instruction": _ex("Pesquisar de novo com instrução própria",
+                       {"review_id": "turn-<id>:r0", "option_id": "instruction",
+                        "instruction": "use o preço da última coleta do banco local"},
+                       "Só quando review_question.allow_instruction é true."),
     "approve": _ex("Aprovar", {"review_id": "turn-<id>:r0", "action": "approve", "comment": "conferido"},
-                   "Use o review_id do evento human_review_required (GET /multi-agent/threads/{id}/review)."),
+                   "Contrato anterior: ação direta, sem opção."),
     "reject": _ex("Rejeitar", {"review_id": "turn-<id>:r0", "action": "reject", "comment": "fonte insuficiente"}),
     "edit": _ex("Editar (passa por nova verificação)",
                 {"review_id": "turn-<id>:r0", "action": "edit",

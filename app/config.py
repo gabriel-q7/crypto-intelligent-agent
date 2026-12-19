@@ -340,6 +340,8 @@ class GovernanceSettings:
     max_observation_chars: int = 20000
     # Rodadas de edição humana por turno (cada uma passa por nova verificação).
     max_edit_rounds: int = 2
+    # Novas pesquisas pedidas pelo revisor por turno (opção "pesquisar de novo"); 0 tira a opção.
+    max_human_retries: int = 1
     audit_db_path: str = "data/audit.sqlite3"
 
     def reviewers(self) -> dict[str, str]:
@@ -399,6 +401,7 @@ def get_governance_settings() -> GovernanceSettings:
         max_tool_calls_per_task=_env_int("MAX_TOOL_CALLS_PER_TASK", defaults.max_tool_calls_per_task),
         max_observation_chars=_env_int("MAX_OBSERVATION_CHARS", defaults.max_observation_chars),
         max_edit_rounds=_env_int("HITL_MAX_EDIT_ROUNDS", defaults.max_edit_rounds),
+        max_human_retries=_env_int("HITL_MAX_RETRIES", defaults.max_human_retries),
         audit_db_path=os.getenv("AUDIT_DB_PATH", defaults.audit_db_path),
     )
     if min(settings.run_timeout_s, settings.tool_timeout_s, settings.a2a_task_timeout_s) <= 0:

@@ -56,7 +56,13 @@ def to_crypto_report(run: MultiAgentRun, question: str, model: str | None = None
                          + (f", falha {delegation['error_kind']}" if delegation.get("error_kind") else ""))
     review = run.metadata.get("human_review") or {}
     if review.get("required"):
-        decisions.append(f"revisão humana: {review.get('action')} por {review.get('reviewer_id') or '?'}")
+        decisions.append(f"revisão humana: {review.get('action')} por {review.get('reviewer_id') or '?'}"
+                         if review.get("action") != "auto_approved"
+                         else "revisão humana: nova tentativa entregue sem pausa (sem risco detectado)")
+        for step in review.get("earlier") or []:
+            decisions.append(f"decisão anterior do revisor: {step.get('option_label') or step.get('action')}")
+        if review.get("option_label"):
+            decisions.append(f"escolha do revisor: {review['option_label']}")
     elif review:
         decisions.append("revisão humana: dispensada (sem risco detectado)")
 

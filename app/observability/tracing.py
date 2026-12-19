@@ -34,7 +34,8 @@ _BAGGAGE_ITEM = re.compile(r"(langsmith-metadata|langsmith-tags|langsmith-projec
 # O projeto de destino é do servidor (LANGSMITH_PROJECT dele), nunca do chamador.
 _BAGGAGE_KEEP = ("langsmith-metadata", "langsmith-tags")
 MAX_TRACE_CHARS, MAX_BAGGAGE_CHARS = 4096, 2048
-FEEDBACK_SCORE = {"approve": 1.0, "edit": 0.5, "reject": 0.0}
+# retry: o revisor não aceitou a resposta proposta, mas pediu outra tentativa em vez de descartar.
+FEEDBACK_SCORE = {"approve": 1.0, "edit": 0.5, "retry": 0.25, "reject": 0.0}
 
 _feedback_pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="langsmith-feedback")
 

@@ -130,6 +130,40 @@ def test_review_resumes_the_paused_assistant_with_the_reviewer_token():
     assert all(r[3] == "Bearer user" for r in server.requests if r not in server.runs())
 
 
+QUESTION_PENDING = {**PENDING, "allowed_actions": ["approve", "reject", "retry"], "review_question": {
+    "kind": "stale", "title": "Os dados usados podem estar desatualizados. Usar assim?", "details": [], "also": [],
+    "allow_instruction": True,
+    "options": [{"id": "retry", "action": "retry", "label": "Buscar dados atualizados", "recommended": True},
+                {"id": "deliver", "action": "approve", "label": "Entregar", "recommended": False}]}}
+
+
+def test_review_by_option_sends_the_option_and_the_instruction():
+    server = Server(pending=QUESTION_PENDING)
+    list(client(server).submit_review(SID, "turn-1:r0", option_id="instruction", instruction="use o banco local"))
+    ((_, _, body, _),) = server.runs()
+    resume = body["command"]["resume"]
+    assert resume["option_id"] == "instruction" and resume["instruction"] == "use o banco local"
+    assert resume["action"] is None and resume["edited_answer"] is None
+
+
+@pytest.mark.parametrize("pending, option_id", [(QUESTION_PENDING, "discard"), (PENDING, "retry"),
+                                                ({**QUESTION_PENDING, "allowed_actions": ["approve"]}, "retry")])
+def test_options_that_do_not_exist_or_are_not_allowed_never_reach_the_run(pending, option_id):
+    server = Server(pending=pending)
+    with pytest.raises(BackendError, match="A revisão mudou"):
+        list(client(server).submit_review(SID, "turn-1:r0", option_id=option_id))
+    assert not server.runs()
+
+
+def test_old_pauses_without_a_question_get_a_generic_one():
+    from backend import review_question
+
+    question = review_question(PENDING)
+    assert [o["id"] for o in question["options"]] == ["deliver", "discard"]
+    assert question["allow_instruction"] is False
+    assert review_question(QUESTION_PENDING)["kind"] == "stale"
+
+
 @pytest.mark.parametrize("pending, review_id, action, kwargs, message", [
     (None, "turn-1:r0", "approve", {}, "Não há revisão pendente"),
     (PENDING, "turn-0:r0", "approve", {}, "A revisão mudou"),

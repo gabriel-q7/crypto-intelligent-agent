@@ -33,7 +33,7 @@ def turn_reset(question: str, turn_id: str, session_id: str | None, execution_id
         "protocol": Overwrite([]), "llm_calls": Overwrite([]),
         # Stage 3
         "execution_id": execution_id or f"exec-{uuid.uuid4().hex}", "delegation": None, "escalation": [],
-        "review": None, "pending_edit": None, "review_round": 0,
+        "review": None, "pending_edit": None, "review_round": 0, "human_retry": None,
     }
 
 

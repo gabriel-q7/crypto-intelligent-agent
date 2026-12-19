@@ -162,6 +162,25 @@ def test_sse_run_pauses_for_authorized_human_approval(api):
     assert TOKEN not in json.dumps(trail)  # a credencial nunca vai para a auditoria
 
 
+def test_review_question_options_through_the_api(api):
+    sid = session(api)
+    pending = sse(ask(api, sid))[-1]["data"]
+    question = pending["review_question"]
+    assert question["kind"] == "confirm" and [o["id"] for o in question["options"]] == ["deliver", "discard"]
+    assert review(api, sid, {"review_id": pending["review_id"]}).status_code == 422  # nem opção nem ação
+    assert review(api, sid, {"review_id": pending["review_id"], "option_id": "instruction"}).status_code == 422
+    unknown = review(api, sid, {"review_id": pending["review_id"], "option_id": "retry"})
+    assert unknown.status_code == 409 and "não existe" in unknown.json()["detail"]
+
+    final = sse(review(api, sid, {"review_id": pending["review_id"], "option_id": "deliver"}))[-1]
+    assert final["event"] == "final" and final["data"]["human_review"]["option_id"] == "deliver"
+    assert "escolha do revisor: Entregar a resposta" in final["data"]["report"]["decision_summary"]
+    decision = next(e for e in api.get(f"/multi-agent/threads/{sid}/audit").json()
+                    if e["event_type"] == "human_decision")
+    assert decision["decision"] == "approve" and decision["details"]["option_id"] == "deliver"
+    assert decision["details"]["review_question"] == "confirm"
+
+
 def test_reject_and_edit_through_the_api(api):
     sid = session(api)
     pending = sse(ask(api, sid))[-1]["data"]

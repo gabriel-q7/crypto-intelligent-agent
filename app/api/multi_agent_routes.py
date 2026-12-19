@@ -81,7 +81,8 @@ def submit_review(session_id: SessionId,
                   body: Annotated[ReviewRequest, Body(openapi_examples=examples.MULTI_AGENT_REVIEW)],
                   x_reviewer_token: Annotated[str | None, Header()] = None,
                   service: MultiAgentService = Depends(get_service)) -> StreamingResponse:
-    """Decisão humana (approve, reject, edit) sobre a revisão pendente; a execução é retomada e transmitida."""
+    """Resposta à pergunta da revisão pendente (``option_id``) ou ação direta (approve, reject, edit, retry); a
+    execução é retomada e transmitida."""
     events = service.submit_review(session_id, x_reviewer_token, body)
     return StreamingResponse(_sse(events), media_type="text/event-stream", headers=SSE_HEADERS)
 

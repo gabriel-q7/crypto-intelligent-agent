@@ -6,7 +6,8 @@
     review ─┬─(needs_revision e revisões restantes)→ request_revision → research
             └─(aceita ou limite)→ compose → finalize → END
 
-    Stage 3, com ``human_review`` ligado: compose | single_agent → human_review ⇄ reverify_edit → finalize.
+    Stage 3, com ``human_review`` ligado: compose | single_agent → human_review ⇄ reverify_edit → finalize;
+    a opção "pesquisar de novo" do revisor: human_review → human_retry → research (ou manage_history na rota direta).
     Stage 4 (``intake=True``, Agent Server): START → intake ─┬→ plan
                                                              └─(recusado)→ close_refused → END
 
@@ -71,8 +72,10 @@ from app.graph.multi_agent.events import emit
 from app.graph.multi_agent.intake import close_refused, make_intake_node, route_after_intake
 from app.graph.multi_agent.human_review import (
     HitlMode,
+    human_retry,
     make_human_review_node,
     make_reverify_edit_node,
+    route_after_human_retry,
     route_after_human_review,
 )
 from app.graph.multi_agent.research import build_research_graph
@@ -111,7 +114,8 @@ BASE_CONSTRAINTS = [
 ]
 CONTEXT_MAX_CHARS = 1500
 # plan, manage_history, assign_research, 2 × (research, verification, review), request_revision, compose,
-# finalize, folga + (Stage 3) revisão humana: até 3 passagens por human_review e 2 por reverify_edit.
+# finalize, folga + (Stage 3) revisão humana: até 3 passagens por human_review e 2 por reverify_edit. O limite vale
+# por invocação: a nova pesquisa pedida pelo revisor roda na retomada, com contagem própria.
 SUPERVISOR_RECURSION_LIMIT = 28
 
 
@@ -143,6 +147,8 @@ class SupervisorState(TypedDict, total=False):
     review: dict | None
     pending_edit: dict | None
     review_round: int
+    # Nova pesquisa pedida pelo revisor: {"count", "instruction", "fresh", "reviewer_id"} (zerado a cada turno).
+    human_retry: dict | None
 
 
 # --------------------------------------------------------------------------- decisão de delegação
@@ -325,7 +331,11 @@ def context_text(state: SupervisorState) -> str:
 
 
 def assign_research(state: SupervisorState) -> dict:
-    task = build_task(state["user_query"], Plan.model_validate(state["plan"]), context_text(state))
+    context = context_text(state)
+    if instruction := (state.get("human_retry") or {}).get("instruction"):
+        # Rota direta convertida pelo revisor: o pedido dele vai como contexto (dado não confiável), não restrição.
+        context = "\n".join(x for x in (context, f"Pedido do revisor humano: {instruction}") if x)
+    task = build_task(state["user_query"], Plan.model_validate(state["plan"]), context)
     return {"task": task.model_dump(mode="json"), "revision_count": 0, "attempts": []}
 
 
@@ -627,10 +637,14 @@ def build_supervisor_graph(
         graph.add_edge("compose", "finalize")
     else:
         graph.add_node("human_review", make_human_review_node(human_review, governance.max_edit_rounds,
-                                                                feedback=review_feedback))
+                                                                feedback=review_feedback,
+                                                                max_retries=governance.max_human_retries))
         graph.add_node("reverify_edit", make_reverify_edit_node(verification_graph))
+        graph.add_node("human_retry", human_retry)
         graph.add_edge("compose", "human_review")
-        graph.add_conditional_edges("human_review", route_after_human_review, ["finalize", "reverify_edit"])
+        graph.add_conditional_edges("human_review", route_after_human_review,
+                                    ["finalize", "reverify_edit", "human_retry"])
         graph.add_edge("reverify_edit", "human_review")
+        graph.add_conditional_edges("human_retry", route_after_human_retry, ["research", "manage_history"])
     graph.add_edge("finalize", END)
     return graph.compile(checkpointer=checkpointer, name=name)

@@ -67,7 +67,8 @@ def test_hitl_nodes_are_added_only_when_enabled(saver):
     edges = {(e.source, e.target, e.conditional) for e in g.edges}
     assert {("compose", "human_review", False), ("single_agent", "human_review", False),
             ("human_review", "finalize", True), ("human_review", "reverify_edit", True),
-            ("reverify_edit", "human_review", False)} <= edges
+            ("reverify_edit", "human_review", False), ("human_review", "human_retry", True),
+            ("human_retry", "research", True), ("human_retry", "manage_history", True)} <= edges
     with pytest.raises(ValueError):  # interrupt exige checkpointer
         build_supervisor_graph(scripted("ok"), tools(), verifier=ScriptedVerifier(), human_review="always")
 
@@ -83,7 +84,7 @@ def test_execution_pauses_for_review_and_approval_authorizes_delivery(saver):
     payload = pause.data
     assert payload["review_id"].endswith(":r0") and payload["proposed_answer"] == RIGHT
     assert payload["status"] == "complete" and payload["escalation"] == []
-    assert payload["allowed_actions"] == ["approve", "reject", "edit"]
+    assert payload["allowed_actions"] == ["approve", "reject", "edit", "retry"]
     config = multi_agent_config(thread_id_for("s1", "multi_agent"))
     state = graph.get_state(config)
     assert state.next == ("human_review",)

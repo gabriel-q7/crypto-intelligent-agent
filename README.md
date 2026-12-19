@@ -234,8 +234,8 @@ make report-p2                                                  # relatório con
 | `POST /market-data/query` | 4 | Text-to-Query: pergunta → SQL validado → linhas reais, com SQL, parâmetros e status |
 | `POST /conversations/{id}/agent` | 5 | Agente integrado: ferramentas (API/SQL/RAG/cálculo), histórico persistente, verificação e até 1 correção; `include_trace` devolve as saídas das ferramentas |
 | `POST /multi-agent/threads/{id}/runs/stream` | P2 S3 | Supervisor multiagente (A2A + revisão humana) em SSE; 409 se a thread estiver ativa ou com revisão pendente |
-| `GET /multi-agent/threads/{id}/review` | P2 S3 | Revisão humana pendente (404 se não houver) |
-| `POST /multi-agent/threads/{id}/review` | P2 S3 | Decisão do revisor (`X-Reviewer-Token`): `approve`, `reject`, `edit`; SSE da execução retomada |
+| `GET /multi-agent/threads/{id}/review` | P2 S3 | Revisão humana pendente (404 se não houver), com a pergunta e as opções em `review_question` |
+| `POST /multi-agent/threads/{id}/review` | P2 S3 | Decisão do revisor (`X-Reviewer-Token`): `option_id` da pergunta (`retry`, `deliver`, `discard`, `instruction`) ou ação direta (`approve`, `reject`, `edit`, `retry`); SSE da execução retomada |
 | `GET /multi-agent/threads/{id}/audit` | P2 S3 | Trilha de auditoria da thread |
 | `GET /multi-agent/monitor` | P2 S3 | Contadores dos monitores e threads ativas |
 | `POST /knowledge/retrieve` | 4 | Retrieval Agent: busca com Query Rewriting (`mode`: `auto`, `always`, `never`) e os dois rankings |

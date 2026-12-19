@@ -67,8 +67,17 @@ final ficam gravadas no histórico da conversa.
 
 ## 4. Interface Streamlit
 
-Toggle **Modo multiagente** na barra lateral ([ui/app.py](../../ui/app.py)). Durante a execução, `st.status` lista os
-eventos em tempo real (ícone por agente, estado A2A, `task_id`). No fim, renderiza o `CryptoReport`. Com revisão
-pendente, aparece o painel com a proposta, o resumo da verificação, os motivos de escalonamento e os botões
-Aprovar / Rejeitar / Editar. O cliente ([ui/backend.py](../../ui/backend.py)) traduz 409/401/403 em mensagens claras.
+Modo da conversa (agente único ou multiagente) no cabeçalho da conversa ([ui/app.py](../../ui/app.py)), não mais na
+barra lateral. Durante a execução, o título de `st.status` mostra a etapa atual (supervisor, pesquisa com o número da
+tentativa, verificação) e a lista mostra os eventos em português (agente, mensagem, estado, ferramentas, contagens,
+tarefa A2A). O registro fica guardado na resposta ("Como os agentes trabalharam"), inclusive o trecho anterior a uma
+pausa. No fim, a resposta traz uma linha com situação, rota, decisão humana e tempo; pontos verificados, ressalvas,
+fontes e decisões ficam num expander. O aviso de aprovação humana aparece destacado, fora do corpo do texto.
+
+Com revisão pendente (em qualquer modo, desde 2026-12-19), o painel "Preciso da sua decisão" mostra a pergunta de
+`review_question`, os trechos que a causaram e as opções, com a recomendada já marcada, mais "Outra instrução para uma
+nova pesquisa" quando permitido. A resposta proposta e a edição manual ficam em expanders. A decisão vira uma mensagem
+na conversa, e o campo de pergunta fica desabilitado até ela. Pausas gravadas antes de `review_question` recebem uma
+pergunta genérica (entregar ou descartar). O cliente ([ui/backend.py](../../ui/backend.py)) traduz 409/401/403 em
+mensagens claras.
 O caminho original do agente integrado não mudou.

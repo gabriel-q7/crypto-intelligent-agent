@@ -15,7 +15,16 @@ import time
 from collections.abc import Iterator
 
 import httpx
-from backend import CONFLICT_MESSAGES, DEFAULT_URL, REVIEWER_TOKEN, TIMEOUT_S, Backend, BackendError, sse_messages
+from backend import (
+    CONFLICT_MESSAGES,
+    DEFAULT_URL,
+    REVIEWER_TOKEN,
+    TIMEOUT_S,
+    Backend,
+    BackendError,
+    choice_action,
+    sse_messages,
+)
 
 AGENT_SERVER_URL = os.getenv("AGENT_SERVER_URL", "http://localhost:8123")
 USER_TOKEN = os.getenv("PLATFORM_USER_TOKEN", "")
@@ -147,8 +156,9 @@ class AgentServerBackend:
     def pending_review(self, session_id: str) -> dict | None:
         return _pending(self._state(session_id))
 
-    def submit_review(self, session_id: str, review_id: str, action: str, edited_answer: str | None = None,
-                      comment: str | None = None, token: str | None = None) -> Iterator[dict]:
+    def submit_review(self, session_id: str, review_id: str, action: str | None = None,
+                      edited_answer: str | None = None, comment: str | None = None, token: str | None = None,
+                      option_id: str | None = None, instruction: str | None = None) -> Iterator[dict]:
         token = self.reviewer_token if token is None else token
         if not token:
             raise BackendError("Revisor não autorizado: configure REVIEWER_TOKEN na interface.", 401)
@@ -156,14 +166,16 @@ class AgentServerBackend:
         pending = _pending(state)
         if pending is None:
             raise BackendError(CONFLICT_MESSAGES["no_pending_review"], 409)
-        if pending.get("review_id") != review_id or action not in pending.get("allowed_actions", []):
+        if pending.get("review_id") != review_id:
             raise BackendError(CONFLICT_MESSAGES["review_mismatch"], 409)
+        resolved = choice_action(pending, option_id, action)
         # Retomar no assistant que pausou: a configuração dele (rota, revisão) define o grafo.
         paused_id = (state.get("metadata") or {}).get("assistant_id")
         selected = self._assistant(paused_id, "assistant_id") if paused_id else self._assistant(self.assistant)
         # reviewer_id é obrigatório no contrato, mas o servidor o troca pela identidade do token.
-        decision = {"review_id": review_id, "action": action, "reviewer_id": "ui", "comment": comment,
-                    "edited_answer": edited_answer if action == "edit" else None}
+        decision = {"review_id": review_id, "action": action, "option_id": option_id, "instruction": instruction,
+                    "reviewer_id": "ui", "comment": comment,
+                    "edited_answer": edited_answer if resolved == "edit" else None}
         yield from self._run(session_id, {**selected, "command": {"resume": decision}}, token)
 
 
@@ -230,7 +242,13 @@ def final_event(values: dict, elapsed_s: float) -> dict:
     if delegation.get("transport"):
         decisions.append(f"delegação: {delegation['transport']}")
     if review.get("required"):
-        decisions.append(f"revisão humana: {review.get('action')} por {review.get('reviewer_id') or '?'}")
+        decisions.append(f"revisão humana: {review.get('action')} por {review.get('reviewer_id') or '?'}"
+                         if review.get("action") != "auto_approved"
+                         else "revisão humana: nova tentativa entregue sem pausa (sem risco detectado)")
+        for step in review.get("earlier") or []:
+            decisions.append(f"decisão anterior do revisor: {step.get('option_label') or step.get('action')}")
+        if review.get("option_label"):
+            decisions.append(f"escolha do revisor: {review['option_label']}")
     elif review:
         decisions.append("revisão humana: dispensada (sem risco detectado)")
 

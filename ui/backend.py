@@ -6,6 +6,9 @@ memória, recuperação ou verificação roda aqui.
 Stage 3 (projeto 2): modo multiagente. ``stream_multi_agent`` e ``submit_review`` leem os eventos SSE da API
 (``/multi-agent/...``) um a um, para a interface mostrar o progresso enquanto o supervisor trabalha e a revisão
 humana quando a execução pausa. O token do revisor (``REVIEWER_TOKEN``) só é enviado nas decisões.
+
+A revisão humana traz uma pergunta com opções (``review_question``); a decisão envia o ``option_id`` escolhido.
+``review_question`` monta uma pergunta genérica para pausas antigas, gravadas antes desse campo existir.
 """
 
 import itertools
@@ -21,8 +24,8 @@ TIMEOUT_S = float(os.getenv("BACKEND_TIMEOUT", "600"))
 REVIEWER_TOKEN = os.getenv("REVIEWER_TOKEN", "")
 CONFLICT_MESSAGES = {
     "thread_busy": "Esta conversa já tem uma execução em andamento. Aguarde o fim antes de enviar outra pergunta.",
-    "pending_human_review": "Há uma revisão humana pendente nesta conversa: aprove, rejeite ou edite a resposta "
-                            "antes de perguntar de novo.",
+    "pending_human_review": "Há uma revisão humana pendente nesta conversa: responda à pergunta da revisão antes "
+                            "de perguntar de novo.",
     "no_pending_review": "Não há revisão pendente nesta conversa (talvez outra pessoa já tenha decidido).",
     "review_mismatch": "A revisão mudou desde que foi aberta. Atualize a página.",
 }
@@ -106,11 +109,44 @@ class Backend:
                 return None
             raise
 
-    def submit_review(self, session_id: str, review_id: str, action: str, edited_answer: str | None = None,
-                      comment: str | None = None, token: str | None = None) -> Iterator[dict]:
-        body = {"review_id": review_id, "action": action, "edited_answer": edited_answer, "comment": comment}
+    def submit_review(self, session_id: str, review_id: str, action: str | None = None,
+                      edited_answer: str | None = None, comment: str | None = None, token: str | None = None,
+                      option_id: str | None = None, instruction: str | None = None) -> Iterator[dict]:
+        """Decisão: ``option_id`` (opção da pergunta) ou ``action`` (``edit`` com ``edited_answer``)."""
+        body = {"review_id": review_id, "action": action, "option_id": option_id, "instruction": instruction,
+                "edited_answer": edited_answer, "comment": comment}
         return self._stream(f"/multi-agent/threads/{session_id}/review", body,
                             {"X-Reviewer-Token": token if token is not None else REVIEWER_TOKEN})
+
+
+GENERIC_OPTIONS = [
+    {"id": "deliver", "action": "approve", "label": "Entregar a resposta", "description": "", "recommended": True},
+    {"id": "discard", "action": "reject", "label": "Descartar esta resposta",
+     "description": "Nada é entregue.", "recommended": False},
+]
+
+
+def review_question(pending: dict) -> dict:
+    """Pergunta da revisão; pausas gravadas antes do campo ``review_question`` ganham uma pergunta genérica."""
+    if pending.get("review_question"):
+        return pending["review_question"]
+    return {"kind": "confirm", "title": "A resposta está pronta. Posso entregar?",
+            "details": list(pending.get("escalation") or []), "also": [], "options": GENERIC_OPTIONS,
+            "allow_instruction": False}
+
+
+def choice_action(pending: dict, option_id: str | None, action: str | None) -> str:
+    """Ação que a escolha produz, conferida contra a revisão pendente (``BackendError`` 409 quando não vale)."""
+    question = review_question(pending)
+    if option_id == "instruction":
+        resolved = "retry" if question.get("allow_instruction") else None
+    elif option_id is not None:
+        resolved = next((o["action"] for o in question.get("options") or [] if o["id"] == option_id), None)
+    else:
+        resolved = action
+    if resolved is None or resolved not in pending.get("allowed_actions", []) or (action and action != resolved):
+        raise BackendError(CONFLICT_MESSAGES["review_mismatch"], 409)
+    return resolved
 
 
 def _error(response: httpx.Response) -> "BackendError":

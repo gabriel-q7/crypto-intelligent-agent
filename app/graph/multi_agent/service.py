@@ -32,7 +32,7 @@ from app.governance.monitor import RuntimeMonitor
 from app.governance.policy import SCOPE_REFUSAL, check_request_scope
 from app.graph.checkpointer import thread_id_for
 from app.graph.multi_agent.events import ExecutionEvent
-from app.graph.multi_agent.human_review import HumanDecision
+from app.graph.multi_agent.human_review import HumanDecision, resolve_decision
 from app.graph.multi_agent.run import multi_agent_config, supervisor_input
 from app.graph.multi_agent.streaming import RunTimeoutError, stream_multi_agent
 from app.graph.multi_agent.supervisor import ARCHITECTURE
@@ -56,14 +56,24 @@ class MultiAgentRunRequest(BaseModel):
 
 class ReviewRequest(BaseModel):
     review_id: str = Field(min_length=1, max_length=120, description="review_id do evento human_review_required.")
-    action: Literal["approve", "reject", "edit"]
+    option_id: str | None = Field(default=None, min_length=1, max_length=40,
+                                  description="Opção escolhida em review_question.options (ou 'instruction', com o texto "
+                                              "em instruction, quando review_question.allow_instruction).")
+    action: Literal["approve", "reject", "edit", "retry"] | None = Field(
+        default=None, description="Ação direta (contrato anterior); 'edit' exige edited_answer.")
+    instruction: str | None = Field(default=None, max_length=500,
+                                    description="Instrução do revisor para a nova pesquisa (opção 'instruction').")
     edited_answer: str | None = Field(default=None, max_length=8000, description="Texto editado (só em edit).")
     comment: str | None = Field(default=None, max_length=500)
 
     @model_validator(mode="after")
-    def _edit_has_text(self):
+    def _consistent(self):
+        if self.option_id is None and self.action is None:
+            raise ValueError("informe option_id (opção da pergunta) ou action")
         if self.action == "edit" and not (self.edited_answer or "").strip():
             raise ValueError("a edição precisa do texto editado (edited_answer)")
+        if self.option_id == "instruction" and not (self.instruction or "").strip():
+            raise ValueError("a opção 'instruction' precisa do texto da instrução")
         return self
 
 
@@ -178,19 +188,25 @@ class MultiAgentService:
                 raise ConflictError("review_mismatch",
                                     f"a revisão pendente é {pending.get('review_id')}; a decisão enviada é para "
                                     f"{request.review_id}")
-            if request.action not in pending.get("allowed_actions", []):
-                raise ConflictError("review_mismatch", f"ação {request.action} não permitida nesta rodada")
-            decision = HumanDecision(review_id=request.review_id, action=request.action, reviewer_id=reviewer,
+            decision = HumanDecision(review_id=request.review_id, action=request.action, option_id=request.option_id,
+                                     instruction=request.instruction, reviewer_id=reviewer,
                                      edited_answer=request.edited_answer if request.action == "edit" else None,
                                      comment=request.comment)
+            try:
+                action, option = resolve_decision(decision, pending)
+            except ValueError as exc:
+                raise ConflictError("review_mismatch", str(exc)) from exc
         except Exception:
             self.registry.release(lease)
             raise
         execution_id = pending.get("execution_id") or f"exec-{uuid.uuid4().hex}"
         self.audit.record("human", "human_decision", execution_id=execution_id, thread_id=thread_id,
-                          decision=decision.action, actor=reviewer,
+                          decision=action, actor=reviewer,
                           details={"review_id": decision.review_id, "comment": decision.comment,
-                                   "edited": decision.action == "edit", "escalation": pending.get("escalation", []),
+                                   "option_id": option["id"] if option else None,
+                                   "review_question": (pending.get("review_question") or {}).get("kind"),
+                                   "instruction": decision.instruction,
+                                   "edited": action == "edit", "escalation": pending.get("escalation", []),
                                    "status_before": pending.get("status")})
         return self._events(lease, session_id, thread_id, execution_id, Command(resume=decision.model_dump()),
                             question=pending.get("question") or "", resume=True)
