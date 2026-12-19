@@ -78,6 +78,12 @@ make platform-smoke     # teste real: auth, stream, 409, pausa, retomada, recusa
 make platform-ui        # interface em http://localhost:8502
 ```
 
+`platform-setup`, `platform-smoke` e `production-traffic` recebem os tokens só pelo ambiente
+(`PLATFORM_USER_TOKEN`/`PLATFORM_REVIEWER_TOKEN`, derivados do `.env`). O comando que o `make` imprime não mostra
+segredos. As evidências ganham nome datado (`docs/evidence/langgraph/AAAA-MM-DD-agent-server-smoke.{jsonl,log}`,
+`AAAA-MM-DD-traffic.jsonl`); outro nome vai em `ARGS="--name ..."`. Os scripts não sobrescrevem evidência existente,
+como a da Etapa 20, sem `--overwrite`.
+
 `DEPLOYMENT_ENVIRONMENT=production` marca os traces do ambiente; o padrão é `dev`. `make platform-dev` sobe o servidor
 em memória, sem PostgreSQL nem Redis, para desenvolvimento.
 

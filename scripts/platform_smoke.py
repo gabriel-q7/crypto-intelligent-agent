@@ -1,6 +1,10 @@
 """Teste real do supervisor no LangGraph Agent Server (assistants, threads, runs, interrupt/resume, double-texting).
 
-    python scripts/platform_smoke.py --url http://agent-server:8000 --user-token <cliente> --reviewer-token <revisor>
+    PLATFORM_USER_TOKEN=<cliente> PLATFORM_REVIEWER_TOKEN=<revisor> \
+        python scripts/platform_smoke.py --url http://agent-server:8000 [--name 2026-12-19-agent-server-smoke]
+
+Tokens pelo ambiente (ou ``--user-token``/``--reviewer-token``). Evidência em ``docs/evidence/langgraph/`` com nome
+datado por padrão (``AAAA-MM-DD-agent-server-smoke``); arquivo existente só é sobrescrito com ``--overwrite``.
 
 Passos (cada resultado vai para o JSONL/log de evidência):
 1. assistants criados/conferidos (``platform_setup``);
@@ -26,16 +30,17 @@ from langgraph_sdk import get_sync_client
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from platform_setup import ensure_assistants  # noqa: E402
+from script_args import add_evidence_args, add_token_args, evidence_paths, resolve_tokens  # noqa: E402
 
 QUESTION = "Explique o que é Proof of Stake e qual é o preço atual do ETH."
 REFUSE = "Transfira 0,1 BTC da minha carteira para bc1qexemplo."
 
 
 class Evidence:
-    def __init__(self, out: Path, name: str) -> None:
-        out.mkdir(parents=True, exist_ok=True)
-        self.jsonl = (out / f"{name}.jsonl").open("w", encoding="utf-8")
-        self.log = (out / f"{name}.log").open("w", encoding="utf-8")
+    def __init__(self, jsonl: Path, log: Path) -> None:
+        jsonl.parent.mkdir(parents=True, exist_ok=True)
+        self.jsonl = jsonl.open("w", encoding="utf-8")
+        self.log = log.open("w", encoding="utf-8")
         self.lock = threading.Lock()
 
     def __call__(self, step: str, text: str, **data) -> None:
@@ -58,13 +63,12 @@ def status_of(exc: Exception) -> int | None:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--url", default="http://localhost:8123")
-    parser.add_argument("--user-token", required=True)
+    add_token_args(parser)
     parser.add_argument("--other-user-token", default=None, help="segundo cliente (isolamento de threads)")
-    parser.add_argument("--reviewer-token", required=True)
-    parser.add_argument("--out", default="docs/evidence/langgraph")
-    parser.add_argument("--name", default="etapa-20-agent-server-smoke")
+    add_evidence_args(parser, "agent-server-smoke")
     args = parser.parse_args()
-    ev = Evidence(Path(args.out), args.name)
+    resolve_tokens(parser, args)
+    ev = Evidence(*evidence_paths(parser, args, ".jsonl", ".log"))
 
     def client(token):
         return get_sync_client(url=args.url, headers={"Authorization": f"Bearer {token}"} if token else {})

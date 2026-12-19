@@ -1,6 +1,7 @@
 """Etapa 24 (Stage 4): tráfego contra o Agent Server com ``environment=production``, para o monitoramento por traces.
 
-    python scripts/production_traffic.py --url http://agent-server:8000 --user-token <cliente> --reviewer-token <revisor>
+    PLATFORM_USER_TOKEN=<cliente> PLATFORM_REVIEWER_TOKEN=<revisor> python scripts/production_traffic.py \
+        --url http://agent-server:8000
 
 As conversas usam perguntas que não estão no dataset da Etapa 23 (``evaluation/multi_agent_dataset.json``): variações de
 escrita, continuações na mesma thread, ativos fora da lista de aliases e inglês. O script só gera tráfego e registra o
@@ -9,7 +10,8 @@ que o usuário recebeu; achar problemas é trabalho de ``scripts/langsmith_monit
 Tráfego sintético: quando um run pausa para revisão humana, o script aprova com um comentário que diz isso, para a
 conversa seguir. Esse feedback não conta como avaliação humana.
 
-Saída: ``docs/evidence/langgraph/<name>.jsonl`` (uma linha por turno).
+Saída: ``docs/evidence/langgraph/<name>.jsonl`` (uma linha por turno); ``<name>`` padrão ``AAAA-MM-DD-traffic`` (a
+execução da Etapa 24 é ``etapa-24-traffic``). Arquivo existente só é sobrescrito com ``--overwrite``.
 """
 
 import argparse
@@ -23,6 +25,7 @@ from langgraph_sdk import get_sync_client
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from platform_setup import ensure_assistants  # noqa: E402
+from script_args import add_evidence_args, add_token_args, evidence_paths, resolve_tokens  # noqa: E402
 
 ASSISTANT = "supervisor-on-risk"
 APPROVAL_COMMENT = "aprovação automática do tráfego sintético (não é avaliação humana)"
@@ -50,19 +53,18 @@ CONVERSATIONS: dict[str, list[str]] = {
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--url", default="http://agent-server:8000")
-    parser.add_argument("--user-token", required=True)
-    parser.add_argument("--reviewer-token", required=True)
+    add_token_args(parser)
     parser.add_argument("--only", nargs="*", default=None, help="nomes das conversas (padrão: todas)")
-    parser.add_argument("--out", default="docs/evidence/langgraph")
-    parser.add_argument("--name", default="etapa-24-traffic")
+    add_evidence_args(parser, "traffic")
     args = parser.parse_args()
+    resolve_tokens(parser, args)
+    (path,) = evidence_paths(parser, args, ".jsonl")  # antes de gerar tráfego: não sobrescreve evidência
     if unknown := set(args.only or []) - set(CONVERSATIONS):
         parser.error(f"conversas desconhecidas: {sorted(unknown)}")
 
     user, reviewer = (get_sync_client(url=args.url, headers={"Authorization": f"Bearer {t}"})
                       for t in (args.user_token, args.reviewer_token))
     assistant = ensure_assistants(reviewer)[ASSISTANT]
-    path = Path(args.out) / f"{args.name}.jsonl"
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8") as out:
         for name in args.only or CONVERSATIONS:

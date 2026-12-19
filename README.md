@@ -87,7 +87,7 @@ Documentação: [a2a-interoperability.md](docs/projeto-2-langgraph/a2a-interoper
 # .env: LANGSMITH_API_KEY (exigida pela imagem do Agent Server); tokens e senha: make env
 make platform-up && make ingest-pg && make platform-setup   # servidor, Postgres, Redis, base pgvector e assistants
 make platform-ui                           # interface ligada ao Agent Server (http://localhost:8502)
-make platform-smoke                        # threads, stream, interrupt/resume, 409 e autorização
+make platform-smoke                        # threads, stream, interrupt/resume, 409 e autorização (evidência datada)
 make eval-ma PREFIX=minha-avaliacao        # avaliação multiagente no LangSmith
 make monitor ARGS="--environment production --hours 24 --name resumo"
 ```

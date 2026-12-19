@@ -3,7 +3,7 @@
 Mesmo grafo (``crypto_supervisor``), configurações diferentes. IDs determinísticos (UUID5 do nome): rodar de novo não
 duplica. Exige token de operador (um revisor de ``REVIEWER_TOKENS``), porque só operadores alteram assistants.
 
-    python scripts/platform_setup.py --url http://localhost:8123 --token <token-de-revisor>
+    PLATFORM_REVIEWER_TOKEN=<token-de-revisor> python scripts/platform_setup.py --url http://localhost:8123
 """
 
 import argparse
@@ -16,6 +16,7 @@ from langgraph_sdk import get_sync_client
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.platform.assistants import ASSISTANTS, GRAPH_ID, assistant_id  # noqa: E402
+from script_args import add_token_args, resolve_tokens  # noqa: E402
 
 
 def ensure_assistants(client) -> dict[str, str]:
@@ -31,9 +32,10 @@ def ensure_assistants(client) -> dict[str, str]:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--url", default="http://localhost:8123")
-    parser.add_argument("--token", required=True, help="token de revisor/operador")
+    add_token_args(parser, user=False)
     args = parser.parse_args()
-    client = get_sync_client(url=args.url, headers={"Authorization": f"Bearer {args.token}"})
+    resolve_tokens(parser, args)
+    client = get_sync_client(url=args.url, headers={"Authorization": f"Bearer {args.reviewer_token}"})
     ids = ensure_assistants(client)
     listed = client.assistants.search(graph_id=GRAPH_ID, limit=50)
     print(json.dumps({"created_or_existing": ids,

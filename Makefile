@@ -117,6 +117,9 @@ AGENT_SERVER_URL ?= http://agent-server:8000
 comma := ,
 PLATFORM_USER_TOKEN := $(or $(PLATFORM_USER_TOKEN),$(lastword $(subst :, ,$(firstword $(subst $(comma), ,$(PLATFORM_API_TOKENS))))))
 PLATFORM_REVIEWER_TOKEN := $(or $(PLATFORM_REVIEWER_TOKEN),$(lastword $(subst :, ,$(firstword $(subst $(comma), ,$(REVIEWER_TOKENS))))))
+# Os tokens vão para o container só pelo ambiente (o "export" do topo os exporta para a receita): "-e NOME" sem valor
+# faz o docker compose ler do ambiente, e o comando que o make imprime não mostra segredos.
+PLATFORM_TOKENS_ENV := -e PLATFORM_USER_TOKEN -e PLATFORM_REVIEWER_TOKEN
 
 platform-build: ## Constrói a imagem do LangGraph Agent Server (Dockerfile.agent-server)
 	$(COMPOSE) build agent-server
@@ -138,11 +141,10 @@ platform-dev: ## Agent Server em modo dev (memória, recarga automática) em htt
 	$(COMPOSE) run --rm --no-deps -p 2024:2024 -v "$$PWD":/app app langgraph dev --host 0.0.0.0 --port 2024 --no-browser
 
 platform-setup: ## Cria/confere os assistants (token de revisor/operador)
-	$(RUN) --no-deps -v "$$PWD":/app app python scripts/platform_setup.py --url $(AGENT_SERVER_URL) --token $(PLATFORM_REVIEWER_TOKEN)
+	$(RUN) --no-deps $(PLATFORM_TOKENS_ENV) -v "$$PWD":/app app python scripts/platform_setup.py --url $(AGENT_SERVER_URL)
 
-platform-smoke: ## Teste real: threads, runs, stream, interrupt/resume, double-texting, autorização
-	$(RUN) --no-deps -v "$$PWD":/app app python scripts/platform_smoke.py --url $(AGENT_SERVER_URL) \
-		--user-token $(PLATFORM_USER_TOKEN) --reviewer-token $(PLATFORM_REVIEWER_TOKEN) $(ARGS)
+platform-smoke: ## Teste real: threads, runs, stream, interrupt/resume, double-texting, autorização. Evidência datada; ARGS="--name x"
+	$(RUN) --no-deps $(PLATFORM_TOKENS_ENV) -v "$$PWD":/app app python scripts/platform_smoke.py --url $(AGENT_SERVER_URL) $(ARGS)
 
 ingest-pg: ## Recria a coleção da base de conhecimento no PostgreSQL/pgvector, sem a API
 	$(RUN) -v "$$PWD":/app app python scripts/ingest_knowledge.py --backend pgvector
@@ -188,8 +190,8 @@ eval-ma-local: ## Mesma avaliação multiagente sem LangSmith (resultados em doc
 ## ---------------------------------------------------------------- monitoramento (Stage 4)
 
 production-traffic: ## Conversas sintéticas contra o Agent Server (exige platform-up e platform-setup)
-	$(RUN) --no-deps -v "$$PWD":/app app python scripts/production_traffic.py --url $(AGENT_SERVER_URL) \
-		--user-token $(PLATFORM_USER_TOKEN) --reviewer-token $(PLATFORM_REVIEWER_TOKEN) $(ARGS)
+	$(RUN) --no-deps $(PLATFORM_TOKENS_ENV) -v "$$PWD":/app app python scripts/production_traffic.py \
+		--url $(AGENT_SERVER_URL) $(ARGS)
 
 monitor: ## Resume os traces do LangSmith. Ex.: make monitor ARGS="--environment production --hours 24 --name resumo"
 	$(RUN) --no-deps -v "$$PWD":/app app python -W ignore scripts/langsmith_monitor.py $(ARGS)
