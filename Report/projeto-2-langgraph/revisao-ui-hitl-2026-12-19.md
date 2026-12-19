@@ -99,8 +99,9 @@ ou de dado velho).
 ### 4.1 Interface ligada ao Agent Server (`ui-platform`)
 
 O Agent Server foi reconstruído com o código novo (`make platform-up`) e os assistants criados (`make platform-setup`).
-Depois, `make platform-smoke` passou contra o servidor real. Ele usa o contrato antigo, de decisão por `action`. O
-smoke cobriu:
+Depois, `make platform-smoke` passou contra o servidor real. Ele usa o contrato antigo, de decisão por `action`. As
+evidências ficaram em `docs/evidence/langgraph/2026-12-19-ui-hitl-agent-server-smoke.{jsonl,log}`. O script grava por
+padrão em `etapa-20-agent-server-smoke.*`, e esses arquivos foram restaurados ao original da Etapa 20. O smoke cobriu:
 - 401 sem token;
 - 409 em double-texting;
 - pausa e 403 quando o cliente tenta decidir;
