@@ -107,6 +107,9 @@ def test_rejection_changes_the_outcome_and_delivers_no_analysis(saver):
     report = CryptoReport.model_validate(final.data["report"])
     assert report.answer == REJECTED_ANSWER and report.status == "unavailable" and final.status == "rejected"
     assert "81.545" not in report.answer
+    # nenhuma análise sai por outro campo do relatório
+    assert report.key_points == [] and report.findings == []
+    assert "81.545" not in json.dumps(final.data["report"]["uncertainties"], ensure_ascii=False)
 
 
 def test_edit_is_reverified_and_needs_a_new_approval(saver):

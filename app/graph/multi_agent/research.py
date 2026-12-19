@@ -30,7 +30,14 @@ from langgraph.prebuilt import ToolNode
 from app.governance.untrusted import UNTRUSTED_DATA_RULE, wrap_untrusted
 from app.graph.builder import tool_error_observation
 from app.graph.nodes import collect_evidence, make_agent_node, make_prefetch_node, timed_tool_call, tool_steps
-from app.graph.multi_agent.contracts import ResearchFinding, ResearchResult, ResearchTask, ToolUse, shared_observation
+from app.graph.multi_agent.contracts import (
+    HUMAN_REQUEST_PREFIX,
+    ResearchFinding,
+    ResearchResult,
+    ResearchTask,
+    ToolUse,
+    shared_observation,
+)
 from app.graph.reflexion import _evidence_line
 from app.graph.routing import agent_routes, route_after_agent
 from app.graph.state import ReactState
@@ -98,10 +105,21 @@ def research_brief(task: ResearchTask) -> str:
     if task.attempt > 1:
         evidence = build_evidence(task.prior_observations)
         lines = "\n".join(_evidence_line(e) for e in evidence[:EVIDENCE_IN_BRIEF]) or "nenhuma"
-        parts += ["Seus achados anteriores:\n" + wrap_untrusted(task.previous_summary or "(vazios)", "achados_anteriores"),
-                  "Problemas apontados pela verificação (resolva cada um):\n"
-                  + wrap_untrusted("\n".join(f"- {i}" for i in task.revision_instructions), "verificacao"),
-                  "Evidência já coletada (use-a; chame ferramenta só para o dado que falta):\n"
+        # Pedido do revisor humano (``human_retry``): seção própria, antes dos problemas da verificação. Continua
+        # delimitado como dado não confiável e subordinado às restrições acima.
+        human = [i.removeprefix(HUMAN_REQUEST_PREFIX) for i in task.revision_instructions
+                 if i.startswith(HUMAN_REQUEST_PREFIX)]
+        checks = [i for i in task.revision_instructions if not i.startswith(HUMAN_REQUEST_PREFIX)]
+        parts.append("Seus achados anteriores:\n" + wrap_untrusted(task.previous_summary or "(vazios)",
+                                                                   "achados_anteriores"))
+        if human:
+            parts.append("O revisor humano pediu uma nova pesquisa. Atenda ao pedido dentro das restrições acima, "
+                         "usando as ferramentas para cada dado novo:\n"
+                         + wrap_untrusted("\n".join(f"- {i}" for i in human), "revisor_humano"))
+        if checks or not human:
+            parts.append("Problemas apontados pela verificação (resolva cada um):\n"
+                         + wrap_untrusted("\n".join(f"- {i}" for i in checks), "verificacao"))
+        parts += ["Evidência já coletada (use-a; chame ferramenta só para o dado que falta):\n"
                   + wrap_untrusted(lines, "ferramentas"),
                   "Reescreva os achados completos, corrigidos."]
     return "\n\n".join(parts)

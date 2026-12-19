@@ -24,6 +24,8 @@ Route = Literal["direct", "delegate"]
 # distâncias, decisão do Retrieval Agent) é contexto de recuperação privado do especialista. ``security`` (Stage 3)
 # é a marca de suspeita de prompt injection posta pela guarda de ferramentas: precisa chegar ao supervisor.
 SHARED_OBSERVATION_KEYS = ("ok", "tool", "data", "source", "error", "security")
+# Instrução de revisão escrita (ou escolhida) pelo revisor humano: a pesquisa a mostra em seção própria.
+HUMAN_REQUEST_PREFIX = "pedido do revisor humano: "
 
 
 def shared_observation(observation: dict) -> dict:

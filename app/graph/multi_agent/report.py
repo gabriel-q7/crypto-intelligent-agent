@@ -2,7 +2,8 @@
 
 O evento ``final`` do streaming carrega este relatório. Mapeamento:
 
-- ``status``: complete/partial/failed do turno; rejeição humana → ``unavailable`` (nenhuma análise entregue).
+- ``status``: complete/partial/failed do turno; rejeição humana → ``unavailable`` (nenhuma análise entregue: sem
+  ``key_points``, ``findings`` nem afirmações nas incertezas; ficam só os motivos de escalonamento).
 - ``key_points``: afirmações sustentadas pela verificação (texto já verificado contra a evidência).
 - ``findings``: as mesmas afirmações com a ferramenta e o horário da evidência que as sustenta.
 - ``data_sources``: proveniência das observações (``sources_from``).
@@ -28,7 +29,8 @@ def to_crypto_report(run: MultiAgentRun, question: str, model: str | None = None
     evidence = {e.id: e for e in build_evidence(observations)}
     key_points, findings, uncertainties = [], [], []
     report = run.verification
-    if report is not None:
+    rejected = run.status == "rejected"
+    if report is not None and not rejected:
         for claim in report.supported:
             key_points.append(claim.text)
             source = next((evidence[i] for i in claim.evidence_ids if i in evidence), None)
@@ -39,7 +41,7 @@ def to_crypto_report(run: MultiAgentRun, question: str, model: str | None = None
         uncertainties += [f"sem evidência suficiente: {c.text}" for c in report.unsupported]
         uncertainties += [f"{s.tool}: {s.reason}" for s in report.stale_evidence]
         uncertainties += list(report.missing_information)
-    if run.research is not None:
+    if run.research is not None and not rejected:
         uncertainties += list(run.research.uncertainties)
     uncertainties += [str(x) for x in run.metadata.get("limitations") or []]
     uncertainties += [f"escalonamento: {r}" for r in run.metadata.get("escalation") or []]

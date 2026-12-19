@@ -129,7 +129,7 @@ def render_report(report: dict, final: dict) -> None:
     review = final.get("human_review") or {}
     if review.get("option_label"):
         parts.append(f"sua decisão: {review['option_label'].lower()}")
-    if final.get("elapsed_s"):
+    if (final.get("elapsed_s") or 0) >= 1:  # retomada só para entregar leva ~0 s: não ajuda mostrar
         parts.append(f"{final['elapsed_s']:.0f} s")
     st.caption(" · ".join(parts))
     with st.expander("Pontos verificados, ressalvas e fontes"):

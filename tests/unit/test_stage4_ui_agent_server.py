@@ -87,6 +87,15 @@ def test_question_streams_public_events_and_ends_with_the_report():
     assert server.title == "Preço do BTC?"
 
 
+def test_rejected_turn_carries_no_analysis_in_the_report():
+    values = {**VALUES, "final_response": "rejeitada",
+              "execution_metadata": {**VALUES["execution_metadata"], "status": "rejected"}}
+    report = ui.final_event(values, 1.0)["data"]["report"]
+    assert report["status"] == "unavailable" and report["key_points"] == []
+    assert report["uncertainties"] == ["escalonamento: risco"]  # motivo fica; afirmações não
+    assert [s["provider"] for s in report["data_sources"]] == ["CoinPaprika"]  # proveniência fica
+
+
 def test_single_agent_mode_uses_its_assistant_and_keeps_the_title():
     server = Server()
     server.title = "Título existente"

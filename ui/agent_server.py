@@ -231,6 +231,9 @@ def final_event(values: dict, elapsed_s: float) -> dict:
     review = meta.get("human_review") or {}
     delegation = meta.get("delegation") or {}
 
+    observations = single.get("observations") or research.get("evidence") or []  # proveniência, não análise
+    if status == "rejected":  # rejeição humana: nenhuma análise sai, nem como pontos ou ressalvas
+        verification, research = {}, {}
     uncertainties = [f"contradita pela evidência: {c['text']}" for c in verification.get("contradicted") or []]
     uncertainties += [f"sem evidência suficiente: {c['text']}" for c in verification.get("unsupported") or []]
     uncertainties += [f"{s['tool']}: {s['reason']}" for s in verification.get("stale_evidence") or []]
@@ -259,7 +262,7 @@ def final_event(values: dict, elapsed_s: float) -> dict:
         "key_points": [c["text"] for c in verification.get("supported") or []],
         "uncertainties": list(dict.fromkeys(str(u) for u in uncertainties if u)),
         "decision_summary": decisions,
-        "data_sources": _sources(single.get("observations") or research.get("evidence") or []),
+        "data_sources": _sources(observations),
     }
     return {"event": "final", "agent": "supervisor", "status": status, "message": "resposta final",
             "data": {"report": report, "route": route, "status": status, "human_review": review or None,

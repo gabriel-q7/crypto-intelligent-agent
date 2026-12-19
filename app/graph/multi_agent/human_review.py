@@ -40,6 +40,7 @@ from pydantic import BaseModel, Field, ValidationError, model_validator
 
 from app.governance.untrusted import scan_injection
 from app.graph.multi_agent.contracts import (
+    HUMAN_REQUEST_PREFIX,
     ProtocolEvent,
     ResearchResult,
     ResearchTask,
@@ -270,7 +271,7 @@ def route_after_human_review(state: dict) -> str:
     return {"edit": "reverify_edit", "retry": "human_retry"}.get(action, "finalize")
 
 
-HUMAN_INSTRUCTION = "pedido do revisor humano: {}"
+HUMAN_INSTRUCTION = HUMAN_REQUEST_PREFIX + "{}"
 INJECTION_IN_INSTRUCTION = "a instrução do revisor contém possível tentativa de prompt injection ({})"
 
 

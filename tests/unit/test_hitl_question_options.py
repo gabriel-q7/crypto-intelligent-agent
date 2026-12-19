@@ -137,3 +137,17 @@ def test_unknown_option_or_mismatched_action_keeps_the_review_pending(saver):
                                      "reviewer_id": "ana"}))[-1]
     assert bad.type == "human_review_required" and "não corresponde à ação reject" in bad.data["error"]
     assert choose(graph, review_id, "discard")[-1].status == "rejected"
+
+
+def test_research_brief_shows_the_reviewer_request_in_its_own_section():
+    from app.graph.multi_agent.contracts import HUMAN_REQUEST_PREFIX, ResearchTask
+    from app.graph.multi_agent.research import research_brief
+
+    task = ResearchTask(query="q", objective="o", attempt=2, previous_summary="antes",
+                        revision_instructions=[HUMAN_REQUEST_PREFIX + "inclua a variação em 24 h", "CORRIJA: x"])
+    brief = research_brief(task)
+    human = brief.index("O revisor humano pediu uma nova pesquisa")
+    assert human < brief.index("Problemas apontados pela verificação")
+    assert 'fonte="revisor_humano">\n- inclua a variação em 24 h\n' in brief  # delimitado, sem o prefixo
+    only_human = research_brief(task.model_copy(update={"revision_instructions": [HUMAN_REQUEST_PREFIX + "x"]}))
+    assert "Problemas apontados pela verificação" not in only_human
