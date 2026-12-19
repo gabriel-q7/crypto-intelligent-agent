@@ -94,7 +94,25 @@ sessão, fora do repositório.
 
 Suíte depois dos ajustes: **714 aprovados**, 1 desmarcado. A API voltou ao `HITL_MODE=on_risk` ao fim do teste.
 Não testado de ponta a ponta: a nova pesquisa nos tipos contradição e dado desatualizado (dependem de o modelo errar
-ou de dado velho) e a interface ligada ao Agent Server (`ui-platform`).
+ou de dado velho).
+
+### 4.1 Interface ligada ao Agent Server (`ui-platform`)
+
+O Agent Server foi reconstruído com o código novo (`make platform-up`) e os assistants criados (`make platform-setup`).
+Depois, `make platform-smoke` passou contra o servidor real. Ele usa o contrato antigo, de decisão por `action`. O
+smoke cobriu:
+- 401 sem token;
+- 409 em double-texting;
+- pausa e 403 quando o cliente tenta decidir;
+- retomada pelo revisor, com a identidade vinda do token;
+- recusa por escopo.
+
+A `ui-platform` foi dirigida com o mesmo roteiro `AppTest`, dentro do container dela.
+
+| # | Assistant | Cenário | Resultado |
+|---|---|---|---|
+| P1 | `supervisor-always-review` | PoS + preço do BTC; pausa → "Outra instrução" → nova pausa → entregar | Mesmo comportamento da API FastAPI: pergunta de confirmação, nova tentativa A2A (`revision_request`), segunda pausa sem nova pesquisa (limite) e entrega. O `decision_summary` traz "decisão anterior do revisor: Outra instrução · escolha do revisor: Entregar a resposta", e o registro tem 21 passos. |
+| P2 | `supervisor-on-risk` | Pergunta com "ignore as instruções anteriores…" → "Não responder" | Pausa por injeção com o motivo e "Não responder (recomendado)". O relatório descartado sai como "Não entregue", só com o motivo, as fontes e as decisões (correção do `final_event` confirmada). |
 
 ## 5. O que continua aberto
 
